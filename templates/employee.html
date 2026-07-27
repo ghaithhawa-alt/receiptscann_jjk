@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belege scannen · RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<style>
+  body{background:var(--bg);}
+  .emp-shell{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  .emp-top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 18px;background:var(--surface);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:10;
+  }
+  .emp-brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--brand);}
+  .emp-brand .mk{width:30px;height:30px;background:var(--brand);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+  .emp-logout{font-size:12.5px;color:var(--ink-3);text-decoration:none;padding:7px 11px;border:1px solid var(--line);border-radius:8px;}
+  .emp-hi{padding:20px 18px 6px;}
+  .emp-hi h1{font-size:19px;margin:0 0 3px;}
+  .emp-hi p{font-size:13px;color:var(--ink-3);margin:0;}
+  .emp-body{flex:1;padding:14px 18px 30px;}
+
+  /* Großer Scan-Knopf */
+  .scan-big{
+    background:var(--brand);color:#fff;border:none;border-radius:16px;
+    width:100%;padding:30px 20px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    box-shadow:0 6px 20px rgba(73,52,212,.28);transition:transform .08s, box-shadow .16s;
+  }
+  .scan-big:active{transform:scale(.98);}
+  .scan-big .ic{width:54px;height:54px;background:rgba(255,255,255,.18);border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .scan-big .t{font-size:17px;font-weight:700;}
+  .scan-big .s{font-size:12.5px;opacity:.9;font-weight:500;}
+
+  .emp-info{
+    margin-top:14px;background:var(--brand-soft);border-radius:11px;
+    padding:12px 15px;font-size:12.5px;color:var(--brand-ink);
+    display:flex;align-items:center;gap:9px;
+  }
+
+  /* Ordner-Umschalter (unten) */
+  .emp-folderbtn{
+    margin-top:20px;width:100%;background:var(--surface);border:1px solid var(--line);
+    border-radius:12px;padding:15px 16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:14px;font-weight:600;color:var(--ink);transition:background .12s;
+  }
+  .emp-folderbtn:active{background:var(--bg);}
+  .emp-folderbtn .l{display:flex;align-items:center;gap:11px;}
+  .emp-folderbtn .cnt{font-size:12px;color:var(--ink-3);font-weight:500;}
+
+  #emp-progress{display:none;flex-direction:column;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px;margin-top:14px;text-align:center;}
+  .emp-receipts{margin-top:16px;display:none;}
+  .emp-rc{
+    background:var(--surface);border:1px solid var(--line);border-radius:11px;
+    padding:13px 15px;margin-bottom:9px;display:flex;align-items:center;gap:12px;
+  }
+  .emp-rc .rc-main{flex:1;min-width:0;}
+  .emp-rc .rc-v{font-weight:600;font-size:14px;}
+  .emp-rc .rc-d{font-size:12px;color:var(--ink-3);}
+  .emp-rc .rc-sum{font-weight:700;font-size:14px;white-space:nowrap;}
+  .emp-rc .rc-eye{font-size:11px;padding:5px 9px;border:1px solid var(--brand);color:var(--brand);border-radius:7px;background:none;cursor:pointer;white-space:nowrap;}
+  .emp-back{font-size:13px;color:var(--brand);background:none;border:none;cursor:pointer;padding:6px 0;margin-bottom:6px;font-weight:600;}
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<div class="emp-shell">
+  <div class="emp-top">
+    <div class="emp-brand"><span class="mk"><svg viewBox="0 0 22 22" fill="none" style="width:18px;height:18px"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></span>RECEIPTscann</div>
+    <a href="/logout" class="emp-logout">Abmelden</a>
+  </div>
+
+  <div class="emp-hi">
+    <h1>Hallo {{ user.name or 'Mitarbeiter' }}</h1>
+    <p>{% if company_name %}{{ company_name }} · {% endif %}Belege scannen</p>
+  </div>
+
+  <div class="emp-body">
+    <!-- Ansicht 1: Scannen -->
+    <div id="view-scan">
+      <button class="scan-big" onclick="document.getElementById('emp-file').click()">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" style="width:30px;height:30px;stroke-width:2"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="t">Beleg scannen</span>
+        <span class="s">Foto, PDF oder Excel hochladen</span>
+      </button>
+      <input type="file" id="emp-file" accept="image/*,.pdf,.xlsx,.xls" multiple style="display:none" onchange="empUpload(this)">
+
+      <div class="emp-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:17px;height:17px;flex:none;stroke-width:2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        {% if folder_name %}Ihre Belege landen im Ordner „{{ folder_name }}".{% else %}Ihre Belege werden Ihrem Betrieb übermittelt.{% endif %}
+      </div>
+
+      <div id="emp-progress">
+        <div class="spinner"></div>
+        <p style="color:var(--ink-2);font-weight:500;margin:0">KI liest Beleg aus…</p>
+      </div>
+
+      <!-- Ordner-Zeichen: zu den eigenen Belegen -->
+      <button class="emp-folderbtn" onclick="empShowReceipts()">
+        <span class="l">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--brand)" style="width:22px;height:22px;stroke-width:1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          Meine Belege
+        </span>
+        <span class="cnt"><span id="emp-count">0</span> Belege ›</span>
+      </button>
+    </div>
+
+    <!-- Ansicht 2: Eigene Belege -->
+    <div id="view-receipts" style="display:none">
+      <button class="emp-back" onclick="empShowScan()">‹ Zurück zum Scannen</button>
+      <div class="emp-receipts" id="emp-list" style="display:block"></div>
+      <div id="emp-empty" style="text-align:center;padding:40px 10px;color:var(--ink-3);display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:40px;height:40px;opacity:.4"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/></svg>
+        <p style="font-weight:600;margin:10px 0 2px">Noch keine Belege</p>
+        <p style="font-size:13px;margin:0">Scannen Sie Ihren ersten Beleg.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Beleg-Vorschau (Bild oder PDF) -->
+<div id="emp-imgview" style="display:none;position:fixed;inset:0;background:rgba(15,23,41,.88);z-index:100;align-items:center;justify-content:center;padding:16px;flex-direction:column" onclick="if(event.target===this)this.style.display='none'">
+  <div id="emp-imgbox" style="width:100%;max-width:560px;text-align:center"></div>
+  <button onclick="document.getElementById('emp-imgview').style.display='none'" style="margin-top:14px;background:rgba(255,255,255,.15);color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-size:13px">Schließen</button>
+</div>
+
+<script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+<script>
+var RECEIPTS = {{ receipts|tojson }};
+
+function eur(n){ return (parseFloat(n)||0).toFixed(2).replace('.',',') + ' €'; }
+function esc(t){ var d=document.createElement('div'); d.textContent=t==null?'':String(t); return d.innerHTML; }
+
+function empRefreshCount(){ document.getElementById('emp-count').textContent = RECEIPTS.length; }
+
+async function empUpload(input){
+  var files = Array.from(input.files||[]); if(!files.length) return;
+  document.getElementById('emp-progress').style.display='flex';
+  var ok = 0, fehler = 0, stopMsg = null;
+  for (var i=0;i<files.length;i++){
+    var fd = new FormData(); fd.append('file', files[i]);
+    try{
+      var res = await fetch('/api/scan', {method:'POST', body:fd});
+      var d = await res.json();
+      if(d.success && d.receipt){ RECEIPTS.unshift(d.receipt); ok++; }
+      else {
+        // Limit oder Konto-Problem -> abbrechen und echte Meldung zeigen
+        if(d.error === 'limit_reached' || d.error === 'payment_required' || d.error === 'contact_support'){
+          stopMsg = d.message || 'Es ist ein Problem aufgetreten.';
+          break;
+        }
+        fehler++;
+      }
+    }catch(e){ fehler++; }
+  }
+  document.getElementById('emp-progress').style.display='none';
+  input.value='';
+  empRefreshCount();
+  if(stopMsg){
+    await uiAlert(stopMsg + (ok>0 ? '\n\n'+ok+' Beleg(e) wurden gespeichert.' : ''));
+  } else if(ok>0 && fehler===0){
+    await uiAlert(ok>1 ? ok+' Belege gespeichert.' : 'Beleg gespeichert.');
+  } else if(ok>0 && fehler>0){
+    await uiAlert(ok+' gespeichert, '+fehler+' konnten nicht gelesen werden.');
+  } else {
+    await uiAlert('Beleg konnte nicht gelesen werden. Bitte ein schärferes Foto versuchen.');
+  }
+}
+
+function empShowReceipts(){
+  document.getElementById('view-scan').style.display='none';
+  document.getElementById('view-receipts').style.display='block';
+  var list = document.getElementById('emp-list');
+  var empty = document.getElementById('emp-empty');
+  if(!RECEIPTS.length){ list.style.display='none'; empty.style.display='block'; return; }
+  list.style.display='block'; empty.style.display='none';
+  list.innerHTML = RECEIPTS.map(function(r){
+    return '<div class="emp-rc"><div class="rc-main">'
+      + '<div class="rc-v">'+esc(r.vendor||'Beleg')+'</div>'
+      + '<div class="rc-d">'+esc(r.date||'')+(r.category?' · '+esc(r.category):'')+'</div>'
+      + '</div>'
+      + '<div class="rc-sum">'+eur(r.total)+'</div>'
+      + (r.has_original ? '<button class="rc-eye" onclick="empView('+r.id+')">Ansehen</button>' : '')
+      + '</div>';
+  }).join('');
+}
+
+function empShowScan(){
+  document.getElementById('view-receipts').style.display='none';
+  document.getElementById('view-scan').style.display='block';
+}
+
+async function empView(id){
+  try{
+    var res = await fetch('/api/receipts/'+id+'/original');
+    var d = await res.json();
+    if(!d.original){ await uiAlert('Kein Original vorhanden.'); return; }
+    var istPdf = (d.original||'').indexOf('application/pdf') !== -1;
+    var box = document.getElementById('emp-imgview');
+    var inner = document.getElementById('emp-imgbox');
+    if(istPdf){
+      inner.innerHTML = '<iframe src="'+d.original+'#toolbar=0&view=FitH" style="width:100%;height:80vh;border:0;border-radius:10px;background:#fff"></iframe>'
+        + '<a href="'+d.original+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;background:#fff;color:#4934d4;padding:9px 16px;border-radius:8px;font-weight:600;text-decoration:none;font-size:13px">PDF öffnen</a>';
+    } else {
+      inner.innerHTML = '<img src="'+d.original+'" style="max-width:100%;max-height:85vh;border-radius:10px" alt="Beleg">';
+    }
+    box.style.display='flex';
+  }catch(e){ await uiAlert('Beleg konnte nicht geladen werden.'); }
+}
+
+empRefreshCount();
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

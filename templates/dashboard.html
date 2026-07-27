@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belege – RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<style>
+/* Ergänzungen für Belege-spezifische Elemente im neuen Design */
+.drop{border:2px dashed var(--line);border-radius:var(--radius);background:var(--surface);padding:44px 24px;text-align:center;margin-bottom:20px;transition:.15s;cursor:pointer;}
+.drop:hover{border-color:var(--brand);background:var(--brand-soft);}
+.drop-ic{width:60px;height:60px;border-radius:16px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.drop-title{font-size:16px;font-weight:700;margin-bottom:5px;}
+.drop-sub{font-size:13px;color:var(--ink-3);margin-bottom:18px;}
+.drop-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.badge-cat{display:inline-flex;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--brand-soft);color:var(--brand-ink);}
+.folders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.folder-card-wrap{display:flex;flex-direction:column;}
+.add-folder{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed var(--line);background:var(--surface);border-radius:var(--radius);padding:18px;cursor:pointer;min-height:130px;}
+.add-folder:hover{border-color:var(--brand);}
+.folder-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;cursor:pointer;transition:.15s;}
+.folder-card:hover{border-color:var(--brand);box-shadow:0 2px 10px rgba(73,52,212,.08);}
+.folder-card.folder-open{border-color:var(--brand);background:var(--brand-soft);}
+.folder-icon{margin-bottom:10px;}
+.folder-name{font-weight:700;font-size:14px;margin-bottom:3px;}
+.folder-count{font-size:12px;color:var(--ink-3);}
+.folder-content{background:var(--surface);border:1px solid var(--line);border-top:none;border-radius:0 0 var(--radius) var(--radius);margin-top:-6px;padding:6px 0;}
+.folder-content table{width:100%;border-collapse:collapse;}
+.folder-content th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-3);text-align:left;padding:8px 14px;border-bottom:1px solid var(--line-soft);}
+.folder-content td{padding:9px 14px;border-bottom:1px solid var(--line-soft);font-size:13px;}
+.mini-btn2{padding:5px 10px;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink-2);cursor:pointer;}
+.mini-btn2:hover{border-color:var(--brand);color:var(--brand);}
+.set-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 22px;margin-bottom:16px;}
+.set-title{font-size:15px;font-weight:700;padding:16px 0 6px;}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line-soft);}
+.set-row:last-child{border-bottom:none;}
+.set-row strong{font-size:14px;font-weight:600;}
+.set-row p{font-size:13px;color:var(--ink-3);margin-top:2px;}
+.quota{padding:12px 14px;border-radius:10px;background:var(--brand-soft);}
+.quota-label{font-size:11.5px;color:var(--brand-ink);font-weight:600;margin-bottom:7px;}
+.quota-bar{height:6px;background:#fff;border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.quota-fill{height:100%;background:var(--brand);border-radius:4px;transition:width .3s;}
+.quota-text{font-size:12px;color:var(--brand-ink);font-weight:600;}
+/* alte Modal-/Button-Klassen weiter unterstützen */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,41,.45);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:48px 20px;overflow-y:auto;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:460px;box-shadow:0 24px 60px rgba(15,23,41,.24);padding:24px;}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:10px;}
+.modal p{font-size:14px;color:var(--ink-2);}
+.modal-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+.btn-sm{padding:7px 14px;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-2);cursor:pointer;}
+.btn-sm:hover{border-color:var(--brand);color:var(--brand);}
+.btn-sm.active{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+.btn-primary{padding:9px 16px;font-size:13.5px;font-weight:600;border:none;border-radius:8px;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(73,52,212,.25);}
+.btn-primary:hover{background:var(--brand-ink);}
+.btn-primary.sm{padding:6px 12px;font-size:12.5px;}
+.btn-outline.sm{padding:6px 12px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-2);cursor:pointer;font-weight:600;}
+.btn-success{padding:9px 16px;font-size:13.5px;font-weight:600;border:none;border-radius:8px;background:var(--green-soft);color:var(--green);cursor:pointer;}
+.btn-danger{padding:9px 16px;font-size:13.5px;font-weight:600;border:none;border-radius:8px;background:var(--red-soft);color:var(--red);cursor:pointer;}
+.btn-scan{padding:10px 20px;font-size:14px;font-weight:600;border:none;border-radius:8px;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(73,52,212,.25);}
+.btn-scan:hover{background:var(--brand-ink);}
+.btn-scan-sec{padding:10px 20px;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;}
+.btn-scan-sec:hover{border-color:#d2d8e0;background:var(--line-soft);}
+.form-error{background:var(--red-soft);color:var(--red);font-size:13px;padding:10px 13px;border-radius:8px;}
+.form-group label{color:var(--ink-2);}
+.plan-options{margin:4px 0;}
+.plan-opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;}
+.plan-opt input{accent-color:var(--brand);}
+.plan-opt strong{display:block;font-size:14px;}
+.plan-opt span{font-size:12.5px;color:var(--ink-3);}
+.help-item{margin-bottom:12px;}
+.help-item strong{font-size:14px;}
+.help-item p{font-size:13px;color:var(--ink-2);margin-top:2px;}
+.lang-sel{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--surface);cursor:pointer;}
+.help-fab{position:fixed;bottom:24px;right:24px;width:52px;height:52px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(73,52,212,.4);z-index:60;}
+</style>
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<!-- ══ Willkommens-Startbild der App (nur in installierter App) ══ -->
+<div id="app-splash" class="app-splash" aria-hidden="true">
+  <!-- weiche Farbverlauf-Kreise im Hintergrund -->
+  <div class="splash-blob splash-blob-1"></div>
+  <div class="splash-blob splash-blob-2"></div>
+  <div class="splash-blob splash-blob-3"></div>
+
+  <button class="splash-skip" onclick="splashUeberspringen()">Überspringen</button>
+
+  <div class="splash-stage">
+    <!-- Seite 1: Logo + Name -->
+    <div class="splash-page aktiv" data-seite="0">
+      <div class="splash-logo-ring">
+        <div class="splash-logo">
+          <img src="/static/icons/icon-512.png" alt="" width="96" height="96">
+        </div>
+      </div>
+      <div class="splash-name">RECEIPT<span>scann</span></div>
+      <div class="splash-sub">Belege &amp; Buchhaltung</div>
+    </div>
+
+    <!-- Seite 2: kurze Erklärung -->
+    <div class="splash-page" data-seite="1">
+      <div class="splash-icon-gross">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><path d="M9 21v-6h6v6"/></svg>
+      </div>
+      <div class="splash-headline">Beleg fotografieren</div>
+      <div class="splash-text">Einfach den Beleg abfotografieren – die Daten werden automatisch erkannt.</div>
+    </div>
+
+    <!-- Seite 3: kurze Erklärung -->
+    <div class="splash-page" data-seite="2">
+      <div class="splash-icon-gross">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2.5"/></svg>
+      </div>
+      <div class="splash-headline">Alles geordnet</div>
+      <div class="splash-text">Rechnungen, Ordner und Finanzen – Ihre komplette Buchhaltung an einem Ort.</div>
+    </div>
+  </div>
+
+  <div class="splash-unten">
+    <div class="splash-punkte">
+      <span class="aktiv"></span><span></span><span></span>
+    </div>
+    <button class="splash-weiter" onclick="splashWeiter()">Weiter</button>
+  </div>
+</div>
+<script>
+/* Willkommens-Startbild – nur in der installierten App.
+   Im normalen Browser sofort entfernen (dort keine Wartezeit). */
+(function () {
+  var alsApp = window.matchMedia('(display-mode: standalone)').matches
+            || window.navigator.standalone === true;
+  var splash = document.getElementById('app-splash');
+  if (!splash) return;
+  if (!alsApp) { splash.remove(); return; }
+
+  // Willkommen nur beim ERSTEN Öffnen komplett zeigen.
+  // Danach nur ein kurzer Logo-Moment.
+  var schonGesehen = false;
+  try { schonGesehen = sessionStorage.getItem('rs_welcome') === '1'; } catch (e) {}
+
+  splash.classList.add('sichtbar');
+  var seite = 0;
+  var seiten = splash.querySelectorAll('.splash-page');
+  var punkte = splash.querySelectorAll('.splash-punkte span');
+  var maxSeite = seiten.length - 1;
+
+  function zeige(n) {
+    seiten.forEach(function (s, i) { s.classList.toggle('aktiv', i === n); });
+    punkte.forEach(function (p, i) { p.classList.toggle('aktiv', i === n); });
+    var weiter = splash.querySelector('.splash-weiter');
+    if (weiter) weiter.textContent = (n === maxSeite) ? 'Los geht\u2019s' : 'Weiter';
+  }
+
+  window.splashWeiter = function () {
+    if (seite < maxSeite) { seite++; zeige(seite); }
+    else splashSchliessen();
+  };
+  window.splashUeberspringen = function () { splashSchliessen(); };
+
+  function splashSchliessen() {
+    try { sessionStorage.setItem('rs_welcome', '1'); } catch (e) {}
+    splash.classList.add('aus');
+    setTimeout(function () { if (splash.parentNode) splash.remove(); }, 450);
+  }
+
+  if (schonGesehen) {
+    // Beim zweiten Mal: nur kurz das Logo zeigen, keine Erklärseiten
+    splash.classList.add('nur-logo');
+    setTimeout(splashSchliessen, 850);
+  }
+
+  // Sicherheitsnetz: Erklärseiten verschwinden nie von allein,
+  // aber wenn etwas hakt, nach 20 s automatisch weg.
+  setTimeout(function () { if (splash.parentNode) splashSchliessen(); }, 20000);
+})();
+</script>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">
+      <div class="brand-mark"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+      <span class="brand-name">RECEIPTscann</span>
+    </div>
+    <nav class="side-nav">
+      <div class="nav-label">Belege</div>
+      <button class="nav-item active" id="nb-scan" onclick="goTo('scan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>Belege scannen</button>
+      {% if not is_employee %}<button class="nav-item" id="nb-folders" onclick="goTo('folders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>Ordner</button>{% endif %}
+      {% if not is_employee %}<button class="nav-item" id="nb-reports" onclick="goTo('reports')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V9M9 19V5M14 19v-7M19 19v-11"/></svg>Berichte</button>{% endif %}
+      {% if team_limit and team_limit > 0 and not is_employee %}<button class="nav-item" id="nb-team" onclick="goTo('team')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Mitarbeiter</button>{% endif %}
+      <div class="nav-label">Buchhaltung</div>
+      {% if features is not defined or features.rechnungen %}<button class="nav-item" onclick="window.location.href='/rechnungen'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2h9l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>Rechnungen &amp; Kunden</button>{% endif %}
+      {% if features is not defined or features.finanzen %}<button class="nav-item" onclick="window.location.href='/finanzen'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Finanzen</button>{% endif %}
+      <div class="nav-label">Konto</div>
+      {% if user.role in ['admin','superadmin','support'] %}
+      <button class="nav-item" onclick="window.location.href='/admin'" style="color:var(--brand);font-weight:600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2L4 6v5c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V6l-8-4z"/><path d="M9 12l2 2 4-4"/></svg>Zum Admin-Panel</button>
+      {% endif %}
+      <button class="nav-item" id="nb-settings" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg>Mein Konto</button>
+      <button class="nav-item danger" onclick="window.location.href='/logout'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 16l4-4-4-4M14 12H3"/></svg>Abmelden</button>
+    </nav>
+    <div class="side-foot">
+      <div class="quota">
+        <div class="quota-label">Belege diesen Monat</div>
+        <div class="quota-bar"><div class="quota-fill" id="quota-fill"></div></div>
+        <div class="quota-text" id="quota-text">0 / 0</div>
+      </div>
+      <div class="plan-chip" style="margin-top:10px"><div class="av" id="user-initials">?</div><div><div class="nm" id="user-name-disp">...</div><div class="pl" id="user-plan-disp">...</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1 id="section-title">Belege scannen</h1>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <div class="wrap">
+
+      <!-- SCAN -->
+      <section id="sec-scan">
+        {% if bild_warnung %}
+        <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <svg viewBox="0 0 24 24" fill="none" style="width:24px;height:24px;flex-shrink:0"><path d="M12 3l9 16H3l9-16z" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v4" stroke="#d97706" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="#d97706"/></svg>
+          <div style="flex:1;min-width:200px">
+            <strong style="font-size:13.5px;color:#92400e">{{ bild_warnung.anzahl }} Belegbild(er) werden ab {{ bild_warnung.loesch_datum }} gelöscht</strong>
+            <p style="margin:2px 0 0;font-size:12.5px;color:#a16207;line-height:1.5">Nur die Bilder werden entfernt (Speicher sparen) – Ihre Daten bleiben. Bitte vorher herunterladen.</p>
+          </div>
+          <a href="/api/my-images/download" class="btn-scan" style="text-decoration:none;white-space:nowrap">Belege herunterladen</a>
+        </div>
+        {% endif %}
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><div class="lab"><span class="ic ic-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/></svg></span>Belege gesamt</div><div class="val num" id="s-total">0</div></div>
+          <div class="kpi"><div class="lab"><span class="ic ic-ink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span>Ausgaben gesamt</div><div class="val num" id="s-amount">0,00 €</div></div>
+          <div class="kpi"><div class="lab"><span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg></span>Ordner</div><div class="val num" id="s-folders">0</div></div>
+        </div>
+
+        <div class="drop" id="scan-drop">
+          <div class="drop-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4934d4" style="width:28px;height:28px;stroke-width:2"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="drop-title">Beleg hochladen</div>
+          <div class="drop-sub">Klicken oder mehrere Dateien hierher ziehen · JPG, PNG, PDF, Excel</div>
+          <div class="drop-actions">
+            <button class="btn-scan" onclick="triggerUpload()">Datei hochladen</button>
+          </div>
+          <input type="file" id="file-input" accept="image/*,.pdf,.xlsx,.xls" multiple style="display:none" onchange="uploadReceipt(this)">
+        </div>
+        <div id="scan-progress" style="display:none;flex-direction:column;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px;margin-bottom:20px;text-align:center">
+          <div class="spinner"></div>
+          <p id="scan-status" style="color:var(--ink-2);font-weight:500">KI liest Beleg aus...</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Zuletzt gescannte Belege</h2>
+            <button class="btn btn-ghost btn-sm" onclick="exportExcel()">Excel-Export</button>
+          </div>
+          <div id="receipts-empty" class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg><p>Noch keine Belege</p><span>Laden Sie Ihre erste Rechnung hoch.</span></div>
+          <table id="receipts-table" class="tbl" style="display:none">
+          <div id="bulk-bar" style="display:none;align-items:center;gap:12px;background:var(--brand-soft);border-radius:10px;padding:10px 16px;margin-bottom:12px">
+            <span id="bulk-count" style="font-weight:600;color:var(--brand-ink);font-size:13.5px">0 ausgewählt</span>
+            <button class="btn btn-primary btn-sm" onclick="bulkToFolder()">In Ordner verschieben</button>
+            <button class="btn btn-ghost btn-sm" onclick="bulkDelete()" style="color:var(--red)">Löschen</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Auswahl aufheben</button>
+          </div>
+            <thead><tr><th style="width:34px"><input type="checkbox" id="check-all" onchange="toggleAll(this)" style="width:16px;height:16px;cursor:pointer"></th><th>Beleg-Nr.</th><th>Händler</th><th>Datum</th><th class="r">Gesamt</th><th class="r">MwSt&nbsp;%</th><th>Kategorie</th><th>Ordner</th><th class="r">Aktionen</th></tr></thead>
+            <tbody id="receipts-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FOLDERS -->
+      <section id="sec-folders" style="display:none">
+        <div class="section-intro"><p style="color:var(--ink-2)">Belege in Ordnern organisieren und als Excel/PDF herunterladen</p></div>
+        <div class="folders-grid" id="folders-grid"></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="sec-reports" style="display:none">
+        <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center">
+          <button class="btn-sm active" onclick="setReportPeriod('monthly',this)">Monatlich</button>
+          <button class="btn-sm" onclick="setReportPeriod('quarterly',this)">Vierteljährlich</button>
+          <button class="btn-sm" onclick="setReportPeriod('yearly',this)">Jährlich</button>
+          <div style="display:flex;align-items:center;gap:8px"><label style="font-size:12px;font-weight:600;color:var(--ink-2)">Jahr:</label>
+            <select id="filter-year" class="lang-sel" onchange="renderReports()"><option>2025</option><option>2024</option><option>2026</option></select></div>
+          <div id="month-filter" style="display:flex;align-items:center;gap:8px"><label style="font-size:12px;font-weight:600;color:var(--ink-2)">Monat:</label>
+            <select id="filter-month" class="lang-sel" onchange="renderReports()">
+              <option value="all">Alle</option><option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
+              <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option><option value="7">Juli</option>
+              <option value="8">August</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
+            </select></div>
+        </div>
+        <div class="kpis" id="cat-stats" style="grid-template-columns:repeat(4,1fr)"></div>
+        <div class="card" style="margin-top:20px">
+          <div class="card-head"><h2>Ausgaben nach Kategorie</h2>
+            <select id="chart-type" class="lang-sel" onchange="renderReports()">
+              <option value="bar">Balken-Diagramm</option>
+              <option value="pie">Kreis-Diagramm</option>
+              <option value="step">Stufen-Diagramm</option>
+            </select>
+          </div>
+          <div class="card-pad"><canvas id="report-chart" height="260" style="width:100%;display:block"></canvas>
+          <div id="report-empty" class="empty" style="display:none"><p>Keine Daten für diesen Zeitraum.</p></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><h2>Detaillierte Ausgaben</h2></div>
+          <div id="report-table-empty" class="empty"><p>Keine Belege für diesen Zeitraum.</p></div>
+          <table id="report-table" class="tbl" style="display:none">
+            <thead><tr><th>Datum</th><th>Händler</th><th>Kategorie</th><th class="r">Betrag</th></tr></thead>
+            <tbody id="report-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="sec-settings" style="display:none">
+        <div class="set-card">
+          <div class="set-title">Persönliche Daten</div>
+          <p style="font-size:13px;color:var(--ink-3);margin:-4px 0 16px">Ihr Name und Ihre Kontaktdaten.</p>
+          <div class="cf-grid">
+            <div class="cf-field"><label>Name</label><input id="ac-name" type="text" placeholder="Ihr Name"></div>
+            <div class="cf-field"><label>Handynummer</label><input id="ac-phone" type="text" placeholder="+49 ..."></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+            <button class="btn-primary" onclick="saveAccount()">Speichern</button>
+            <span id="ac-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+          </div>
+          <div class="set-row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px"><div><strong>E-Mail</strong><p id="s-email">...</p></div></div>
+          <div class="set-row"><div><strong>Passwort</strong><p>**********</p></div><button class="btn-sm" onclick="openPasswordModal()">Ändern</button></div>
+        </div>
+        <div class="set-card">
+          <div class="set-title">Firmendaten</div>
+          <p style="font-size:13px;color:var(--ink-3);margin:-4px 0 16px">Diese Angaben erscheinen auf Ihren Rechnungen und Angeboten. Sie können z.B. jederzeit nur den Ort ändern.</p>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px">
+            <div id="logo-preview" style="width:64px;height:64px;border-radius:12px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;flex-shrink:0">
+              <span style="font-size:11px;color:#94a3b8;text-align:center">Kein Logo</span>
+            </div>
+            <div>
+              <button class="btn-sm" onclick="document.getElementById('logo-input').click()">Logo hochladen</button>
+              <button class="btn-sm" onclick="removeLogo()" style="margin-left:6px">Entfernen</button>
+              <input type="file" id="logo-input" accept="image/*" style="display:none" onchange="onLogoChosen(this)">
+              <p style="font-size:11.5px;color:var(--ink-3);margin:6px 0 0">PNG oder JPG, max. ~500 KB</p>
+            </div>
+          </div>
+          <div class="cf-grid">
+            <div class="cf-field"><label>Firmenname</label><input id="cf-name" type="text" placeholder="Muster GmbH"></div>
+            <div class="cf-field"><label>Straße &amp; Nr.</label><input id="cf-street" type="text" placeholder="Musterstraße 1"></div>
+            <div class="cf-field"><label>PLZ</label><input id="cf-zip" type="text" placeholder="47051"></div>
+            <div class="cf-field"><label>Ort</label><input id="cf-city" type="text" placeholder="Duisburg"></div>
+            <div class="cf-field"><label>Telefon</label><input id="cf-phone" type="text" placeholder="+49 ..."></div>
+            <div class="cf-field"><label>E-Mail</label><input id="cf-email" type="email" placeholder="info@firma.de"></div>
+            <div class="cf-field"><label>USt-IdNr.</label><input id="cf-tax_id" type="text" placeholder="DE123456789"></div>
+            <div class="cf-field"><label>Steuernummer</label><input id="cf-tax_number" type="text" placeholder="12/345/67890"></div>
+            <div class="cf-field"><label>IBAN</label><input id="cf-iban" type="text" placeholder="DE.. .... .... ...."></div>
+            <div class="cf-field"><label>Bank</label><input id="cf-bank" type="text" placeholder="Sparkasse"></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+            <button class="btn-primary" onclick="saveCompany()">Firmendaten speichern</button>
+            <span id="cf-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+          </div>
+        </div>
+        <div class="set-card">
+          <div class="set-title">Abo-Verwaltung</div>
+          <div class="set-row"><div><strong>Aktueller Plan</strong><p id="s-plan">...</p></div><button class="btn-success" onclick="openUpgrade()">Upgrade</button></div>
+          {% if abo and abo.aktiv %}
+          <div class="set-row">
+            <div>
+              {% if user.cancel_at_period_end %}
+                <strong>Gekündigt – aktiv bis</strong>
+                <p style="color:#c0392b">{{ abo.ende_datum if abo.ende_datum else '—' }}</p>
+              {% else %}
+                <strong>Nächste Rechnung</strong>
+                <p>{% if abo.ende_datum %}{{ abo.ende_datum }}{% else %}verlängert sich automatisch{% endif %}</p>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% if not user.cancel_at_period_end %}
+          <div class="set-row"><div><strong>Abo kündigen</strong></div><button class="btn-danger" onclick="document.getElementById('modal-cancel').classList.add('open')">Kündigen</button></div>
+          {% endif %}
+        </div>
+        <div class="set-card">
+          <div class="set-title">Hilfe &amp; Support</div>
+          <div class="set-row"><div><strong>E-Mail</strong><p>receiptscann@gmail.com</p></div><a href="mailto:receiptscann@gmail.com" class="btn-sm">Schreiben</a></div>
+          <div class="set-row"><div><strong>Telefon</strong><p>+49 1578 1225065</p></div><a href="tel:+4915781225065" class="btn-sm">Anrufen</a></div>
+        </div>
+      </section>
+
+      <!-- ── Mitarbeiter-Verwaltung (nur für Chefs) ── -->
+      <section id="sec-team" style="display:none">
+        <div class="card">
+          <div class="card-head" style="align-items:flex-start;flex-wrap:wrap;gap:12px">
+            <div>
+              <h2 style="margin:0">Mitarbeiter</h2>
+              <p style="font-size:13px;color:var(--ink-3);margin:4px 0 0">Mitarbeiter scannen Belege, die automatisch bei Ihnen landen. Sie sehen nur ihre eigenen Belege.</p>
+            </div>
+            <div style="text-align:right">
+              <div id="team-count" style="font-size:13px;color:var(--ink-2);font-weight:600"></div>
+              <button class="btn btn-primary btn-sm" id="team-add-btn" onclick="openAddEmployee()" style="margin-top:6px">+ Mitarbeiter hinzufügen</button>
+            </div>
+          </div>
+          <div class="card-pad">
+            <div id="team-list"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<!-- Fenster: Mitarbeiter hinzufügen -->
+<div class="modal-overlay" id="modal-employee"><div class="modal" style="max-width:460px">
+  <h3 id="emp-modal-title">Mitarbeiter hinzufügen</h3>
+  <p style="font-size:13px;color:var(--ink-3);margin:4px 0 14px">Der Mitarbeiter meldet sich später nur mit dieser E-Mail an – er bekommt bei jedem Login einen Code per E-Mail, kein Passwort.</p>
+  <input type="hidden" id="emp-edit-email">
+  <div class="field" style="margin-bottom:12px">
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px">Name</label>
+    <input id="emp-name" placeholder="z.B. Max Müller" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px">
+  </div>
+  <div class="field" style="margin-bottom:12px">
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px">E-Mail des Mitarbeiters</label>
+    <input id="emp-email" type="email" placeholder="max@firma.de" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px">
+  </div>
+  <div class="field" style="margin-bottom:6px">
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:5px">Belege kommen in Ordner (optional)</label>
+    <select id="emp-folder" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px"></select>
+    <p style="font-size:12px;color:var(--ink-3);margin:6px 0 0">Sie können den Ordner jederzeit ändern – z.B. jeden Monat einen neuen.</p>
+  </div>
+  <div class="modal-btns" style="margin-top:18px">
+    <button class="btn-sm" onclick="document.getElementById('modal-employee').classList.remove('open')">Abbrechen</button>
+    <button class="btn-primary" id="emp-save-btn" onclick="saveEmployee()">Hinzufügen</button>
+  </div>
+</div></div>
+</div>
+
+<div class="help-fab" onclick="document.getElementById('modal-help').classList.add('open')">
+  <svg viewBox="0 0 24 24" fill="none" style="width:24px;height:24px"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2"/><path d="M9.5 9a2.5 2.5 0 015 .8c0 1.7-2.5 2.5-2.5 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="#fff"/></svg>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-cancel"><div class="modal"><h3>Abo wirklich kündigen?</h3><p>Ihr Zugang bleibt bis zum Ende des Abrechnungszeitraums aktiv.</p><div class="modal-btns"><button class="btn-sm" onclick="document.getElementById('modal-cancel').classList.remove('open')">Abbrechen</button><button class="btn-danger" onclick="doCancelSubscription()">Ja, kündigen</button></div></div></div>
+
+<!-- Willkommen: Firmendaten (optional, überspringbar) -->
+<div class="modal-overlay" id="modal-welcome"><div class="modal" style="max-width:520px">
+  <!-- Schritt 1: kurze Erklärung -->
+  <div id="wc-step1">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="width:56px;height:56px;background:var(--brand-soft);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+        <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z" stroke="#4934d4" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <h3 style="margin:0 0 6px">Willkommen bei RECEIPTscann!</h3>
+      <p style="font-size:13.5px;color:var(--ink-3);line-height:1.6;margin:0">So einfach geht's:</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:28px;height:28px;background:var(--brand-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;color:#4934d4;font-size:13px">1</div>
+        <div><strong style="font-size:13.5px">Beleg fotografieren</strong><p style="margin:2px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5">Tippen Sie auf den Scan-Knopf und fotografieren Sie Ihren Beleg – die KI liest alles automatisch aus.</p></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:28px;height:28px;background:var(--brand-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;color:#4934d4;font-size:13px">2</div>
+        <div><strong style="font-size:13.5px">In Ordnern sortieren</strong><p style="margin:2px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5">Legen Sie Ordner an (z.B. pro Monat) und sammeln Sie Ihre Belege übersichtlich.</p></div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="width:28px;height:28px;background:var(--brand-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;color:#4934d4;font-size:13px">3</div>
+        <div><strong style="font-size:13.5px">Exportieren &amp; abrechnen</strong><p style="margin:2px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5">Exportieren Sie alles als Excel oder PDF – fertig für Ihren Steuerberater.</p></div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-sm" onclick="skipWelcome()">Überspringen</button>
+      <button class="btn-primary" onclick="welcomeStep2()">Weiter</button>
+    </div>
+  </div>
+  <!-- Schritt 2: Firmendaten -->
+  <div id="wc-step2" style="display:none">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="width:56px;height:56px;background:var(--brand-soft);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+        <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <h3 style="margin:0 0 6px">Ihre Firmendaten</h3>
+      <p style="font-size:13.5px;color:var(--ink-3);line-height:1.55;margin:0">Damit sie automatisch auf Ihren Rechnungen erscheinen. Sie können das auch später unter „Mein Konto" machen.</p>
+    </div>
+    <div class="cf-grid">
+      <div class="cf-field"><label>Firmenname</label><input id="wc-name" type="text" placeholder="Muster GmbH"></div>
+      <div class="cf-field"><label>Ort</label><input id="wc-city" type="text" placeholder="Duisburg"></div>
+      <div class="cf-field"><label>Straße &amp; Nr.</label><input id="wc-street" type="text" placeholder="Musterstraße 1"></div>
+      <div class="cf-field"><label>Telefon</label><input id="wc-phone" type="text" placeholder="+49 ..."></div>
+    </div>
+    <div class="modal-btns" style="margin-top:18px">
+      <button class="btn-sm" onclick="skipWelcome()">Überspringen</button>
+      <button class="btn-primary" onclick="saveWelcome()">Speichern &amp; los</button>
+    </div>
+  </div>
+</div></div>
+<div class="modal-overlay" id="modal-upgrade"><div class="modal"><h3>Plan upgraden</h3><p id="up-intro" style="font-size:13.5px;color:#64748b">Wählen Sie Ihren neuen Plan.</p><div class="plan-options" id="up-options"></div><div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-upgrade').classList.remove('open')">Abbrechen</button><button class="btn-primary" onclick="doUpgrade()">Zur Zahlung</button></div></div></div>
+<div class="modal-overlay" id="modal-help"><div class="modal">
+  <h3>Hilfe &amp; Support</h3>
+  <div class="help-item"><strong>Wie lade ich Belege hoch?</strong><p>Klicken Sie auf "Datei hochladen" im Scan-Bereich.</p></div>
+  <div style="border-top:1px solid var(--line);margin:14px 0;padding-top:14px">
+    <strong style="font-size:14px">Nachricht an den Support</strong>
+    <p style="font-size:12.5px;color:var(--ink-3);margin:4px 0 12px">Beschreiben Sie Ihr Anliegen. Wir melden uns innerhalb von 48 Stunden.</p>
+    <input id="sup-subject" placeholder="Betreff (optional)" style="width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:9px">
+    <textarea id="sup-message" rows="4" placeholder="Ihr Anliegen…" style="width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;resize:vertical"></textarea>
+    <div id="sup-status" style="font-size:13px;margin-top:8px;display:none"></div>
+  </div>
+  <div class="help-item"><strong>Direkt:</strong><p>receiptscann@gmail.com &nbsp;·&nbsp; +49 1578 1225065</p></div>
+  <div class="modal-btns">
+    <button class="btn-sm" onclick="document.getElementById('modal-help').classList.remove('open')">Schließen</button>
+    <button class="btn-primary" id="sup-send" onclick="sendSupport()">Nachricht senden</button>
+  </div>
+</div></div>
+<div class="modal-overlay" id="modal-folder"><div class="modal"><h3 id="folder-modal-title">Neuer Ordner</h3><div class="form-group"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px">Ordner-Name</label><input type="text" id="folder-name-input" placeholder="z.B. Januar 2025" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div><div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-folder').classList.remove('open')">Abbrechen</button><button class="btn-primary" id="folder-confirm-btn" onclick="confirmFolder()">Erstellen</button></div></div></div>
+<div class="modal-overlay" id="modal-original"><div class="modal" style="max-width:760px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px">
+    <h3 id="orig-title">Original-Beleg</h3>
+    <button class="btn-sm" onclick="document.getElementById('modal-original').classList.remove('open')">Schließen</button>
+  </div>
+  <p style="font-size:13px;color:#5a6478;margin-bottom:12px" id="orig-sub"></p>
+  <div id="orig-body" style="background:#f7f8fa;border:1px solid #e8ebef;border-radius:10px;padding:10px;max-height:60vh;overflow:auto;text-align:center"></div>
+  <div class="modal-btns" style="margin-top:14px">
+    <a id="orig-download" class="btn-primary" style="text-decoration:none;display:inline-block" download>Herunterladen</a>
+  </div>
+</div></div>
+
+<div class="modal-overlay" id="modal-bulk-folder"><div class="modal"><h3><span id="bulk-count-modal">0</span> Belege in Ordner verschieben</h3><div class="form-group"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px">Ordner wählen</label><select id="bulk-folder-select" style="width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;margin-top:4px"></select></div><div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-bulk-folder').classList.remove('open')">Abbrechen</button><button class="btn-primary" onclick="confirmBulkToFolder()">Verschieben</button></div></div></div>
+
+<div class="modal-overlay" id="modal-add-to-folder"><div class="modal"><h3>Beleg zu Ordner hinzufügen</h3><div class="form-group"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px">Ordner wählen</label><select id="folder-select" style="width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;margin-top:4px"></select></div><div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-add-to-folder').classList.remove('open')">Abbrechen</button><button class="btn-primary" onclick="confirmAddToFolder()">Hinzufügen</button></div></div></div>
+
+<div class="modal-overlay" id="modal-edit-receipt"><div class="modal" style="max-width:520px"><h3>Beleg bearbeiten</h3><p style="font-size:13px;color:#64748b;margin-bottom:4px">Korrigieren Sie, was die KI falsch gelesen hat.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+    <div style="grid-column:1/-1"><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">Händler</label><input id="er-vendor" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div style="grid-column:1/-1"><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">Beleg-Nr. (Rechnungsnummer vom Beleg)</label><input id="er-docnr" placeholder="z.B. RE-2026-0815" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">Datum (TT.MM.JJJJ)</label><input id="er-date" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">Kategorie</label><input id="er-category" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">Netto (€)</label><input id="er-net" type="number" step="0.01" oninput="recalcVat()" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px">MwSt (€)</label><input id="er-vat" type="number" step="0.01" oninput="recalcVat()" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div style="grid-column:1/-1;background:#f7f8fa;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px;color:#64748b">Gesamt (Netto + MwSt) · MwSt-Satz</span>
+      <span><strong id="er-total-disp" style="font-size:15px">0,00 €</strong> <span id="er-vatp-disp" style="color:#4934d4;font-weight:600;margin-left:8px">0%</span></span>
+    </div>
+  </div>
+  <div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-edit-receipt').classList.remove('open')">Abbrechen</button><button class="btn-primary" onclick="saveEditReceipt()">Speichern</button></div>
+</div></div>
+
+<!-- PASSWORT ÄNDERN MODAL -->
+<div class="modal-overlay" id="modal-password"><div class="modal">
+  <h3>Passwort ändern</h3>
+  <div id="pw-step-1">
+    <p style="font-size:14px;color:#64748b;margin-bottom:16px">Aus Sicherheitsgründen senden wir einen Bestätigungscode an Ihre E-Mail.</p>
+    <div id="pw-error-1" class="form-error" style="display:none;margin-bottom:12px"></div>
+    <div class="modal-btns"><button class="btn-sm" onclick="document.getElementById('modal-password').classList.remove('open')">Abbrechen</button><button class="btn-primary" id="pw-send-btn" onclick="requestPwCode()">Code senden</button></div>
+  </div>
+  <div id="pw-step-2" style="display:none">
+    <p style="font-size:14px;color:#64748b;margin-bottom:16px">Code aus der E-Mail eingeben und neues Passwort wählen.</p>
+    <div class="form-group" style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Bestätigungscode</label><input type="text" id="pw-code" maxlength="6" placeholder="123456" inputmode="numeric" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:18px;text-align:center;letter-spacing:6px;font-weight:700;outline:none"></div>
+    <div class="form-group" style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Neues Passwort</label><input type="password" id="pw-new" placeholder="Mindestens 8 Zeichen" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div class="form-group" style="margin-bottom:12px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Passwort bestätigen</label><input type="password" id="pw-new2" placeholder="Wiederholen" style="width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div id="pw-error-2" class="form-error" style="display:none;margin-bottom:12px"></div>
+    <div class="modal-btns"><button class="btn-sm" onclick="document.getElementById('modal-password').classList.remove('open')">Abbrechen</button><button class="btn-primary" onclick="confirmPwChange()">Passwort ändern</button></div>
+  </div>
+</div></div>
+
+<!-- LIMIT ERREICHT MODAL -->
+<div class="modal-overlay" id="modal-limit"><div class="modal">
+  <h3>Beleg-Limit erreicht</h3>
+  <p style="font-size:14px;color:#64748b;margin-bottom:20px">Sie haben Ihr monatliches Limit erreicht. Upgraden Sie Ihren Plan, um weiter Belege zu scannen.</p>
+  <div class="plan-options">
+    <label class="plan-opt"><input type="radio" name="uplimit" value="pro" checked><div><strong>Pro</strong><span>1.500 Belege &middot; 12,99 &#8364;/Monat</span></div></label>
+    <label class="plan-opt" style="margin-top:8px"><input type="radio" name="uplimit" value="business"><div><strong>Business</strong><span>5.000 Belege &middot; 48,99 &#8364;/Monat</span></div></label>
+  </div>
+  <div class="modal-btns" style="margin-top:16px"><button class="btn-sm" onclick="document.getElementById('modal-limit').classList.remove('open')">Später</button><button class="btn-primary" onclick="upgradeFromLimit()">Jetzt upgraden</button></div>
+</div></div>
+<script>
+var USER     = {{ user | tojson }};
+var PLAN_PRICE_TEXT = {{ plan_price_text | tojson }};
+var MUST_CHANGE_PW = {{ must_change_password | tojson }};
+var SHOW_WELCOME = {{ show_welcome | tojson }};
+var INIT_REC = {{ receipts | tojson }};
+var INIT_FOL = {{ folders | tojson }};
+var receipts = INIT_REC.slice();
+var folders  = JSON.parse(JSON.stringify(INIT_FOL));
+var currentPeriod  = 'monthly';
+var openFolderId   = null;
+var editingFolderId = null;
+var addingReceiptId = null;
+var addingReceiptEmp = '';
+
+// ── Init ──────────────────────────────────────────────────────
+window.onload = function() {
+  var ini = USER.name ? USER.name.split(' ').map(function(w){return w[0];}).join('').toUpperCase().slice(0,2) : '?';
+  document.getElementById('user-initials').textContent  = ini;
+  document.getElementById('user-name-disp').textContent = USER.name || 'Benutzer';
+  document.getElementById('user-plan-disp').textContent = planLabel(USER.plan);
+  document.getElementById('s-email').textContent        = '{{ session["user"] }}';
+  document.getElementById('s-plan').textContent         = planLabel(USER.plan) + ' · ' + planPrice(USER.plan);
+  updateQuota(USER.receipts_used || 0, USER.receipts_limit || 0);
+  renderReceipts(receipts);
+  renderFolders(null);
+
+  // Scan drop click
+  var dropZone = document.getElementById('scan-drop');
+  dropZone.onclick = function(e) {
+    if (e.target.tagName !== 'BUTTON') triggerUpload();
+  };
+  // Drag & Drop
+  dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    dropZone.style.borderColor = '#1a6ef5';
+    dropZone.style.background = '#f0f6ff';
+  });
+  dropZone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    dropZone.style.borderColor = '';
+    dropZone.style.background = '';
+  });
+  dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dropZone.style.borderColor = '';
+    dropZone.style.background = '';
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      var inp = document.getElementById('file-input');
+      inp.files = e.dataTransfer.files;
+      uploadReceipt(inp);
+    }
+  });
+
+  // Close modals
+  document.querySelectorAll('.modal-overlay').forEach(function(m) {
+    m.addEventListener('click', function(e) { if(e.target===m) m.classList.remove('open'); });
+  });
+
+  if (location.search.includes('payment=success')) {
+    showToast('Zahlung erfolgreich! Willkommen bei RECEIPTscann.', 'success');
+  }
+
+  // Einleitung:
+  //  • Schritt 1 (Erklärung) = einmal pro GERÄT (im Handy-Speicher gemerkt).
+  //    Löscht man die App, ist der Speicher weg -> kommt bei Neuinstallation
+  //    einmal wieder. Neuer Login auf demselben Gerät zeigt sie NICHT nochmal.
+  //  • Schritt 2 (Firmendaten) = pro Account (SHOW_WELCOME vom Server).
+  var introGesehen = false;
+  try { introGesehen = localStorage.getItem('rs_intro_v1') === '1'; } catch(e) {}
+  var zeigeErklaerung = !introGesehen;
+  var zeigeFirma = SHOW_WELCOME;   // Account hat Firmendaten-Schritt noch nicht erledigt
+
+  if (zeigeErklaerung || zeigeFirma) {
+    setTimeout(function () {
+      if (zeigeErklaerung) {
+        document.getElementById('wc-step1').style.display = 'block';
+        document.getElementById('wc-step2').style.display = 'none';
+      } else {
+        // Erklärung schon auf diesem Gerät gesehen -> direkt zu den Firmendaten
+        document.getElementById('wc-step1').style.display = 'none';
+        document.getElementById('wc-step2').style.display = 'block';
+      }
+      document.getElementById('modal-welcome').classList.add('open');
+    }, 700);
+    // Erklärung sofort als "auf diesem Gerät gesehen" merken
+    try { localStorage.setItem('rs_intro_v1', '1'); } catch(e) {}
+  }
+
+  // Lizenz-Nutzer müssen aus Sicherheitsgründen ihr Passwort ändern
+  if (MUST_CHANGE_PW) {
+    setTimeout(function(){
+      goTo('settings');
+      showToast('Bitte ändern Sie Ihr Passwort aus Sicherheitsgründen.', 'error');
+      openPasswordModal();
+    }, 600);
+  }
+};
+
+// ── Passwort ändern ──────────────────────────────────────────
+function openPasswordModal() {
+  document.getElementById('pw-step-1').style.display = 'block';
+  document.getElementById('pw-step-2').style.display = 'none';
+  document.getElementById('pw-error-1').style.display = 'none';
+  document.getElementById('pw-error-2').style.display = 'none';
+  document.getElementById('pw-code').value = '';
+  document.getElementById('pw-new').value  = '';
+  document.getElementById('pw-new2').value = '';
+  document.getElementById('modal-password').classList.add('open');
+}
+
+async function requestPwCode() {
+  var btn = document.getElementById('pw-send-btn');
+  var err = document.getElementById('pw-error-1');
+  err.style.display = 'none';
+  btn.textContent = 'Wird gesendet...';
+  btn.disabled = true;
+  try {
+    var res  = await fetch('/api/request-password-change', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    var data = await res.json();
+    if (data.success) {
+      document.getElementById('pw-step-1').style.display = 'none';
+      document.getElementById('pw-step-2').style.display = 'block';
+      setTimeout(function(){ document.getElementById('pw-code').focus(); }, 100);
+    } else {
+      err.textContent = data.message || 'Fehler.'; err.style.display = 'block';
+    }
+  } catch(e) {
+    err.textContent = 'Netzwerkfehler.'; err.style.display = 'block';
+  }
+  btn.textContent = 'Code senden';
+  btn.disabled = false;
+}
+
+async function confirmPwChange() {
+  var code = document.getElementById('pw-code').value.trim();
+  var pw   = document.getElementById('pw-new').value;
+  var pw2  = document.getElementById('pw-new2').value;
+  var err  = document.getElementById('pw-error-2');
+  err.style.display = 'none';
+  if (!code) { err.textContent='Bitte Code eingeben.'; err.style.display='block'; return; }
+  if (pw.length < 8) { err.textContent='Passwort muss mindestens 8 Zeichen haben.'; err.style.display='block'; return; }
+  if (pw !== pw2) { err.textContent='Passwörter stimmen nicht überein.'; err.style.display='block'; return; }
+  var res  = await fetch('/api/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code:code, new_password:pw})});
+  var data = await res.json();
+  if (data.success) {
+    document.getElementById('modal-password').classList.remove('open');
+    MUST_CHANGE_PW = false;
+    showToast('Passwort erfolgreich geändert!', 'success');
+  } else {
+    err.textContent = data.message || 'Fehler.'; err.style.display = 'block';
+  }
+}
+
+function upgradeFromLimit() {
+  var plan = document.querySelector('input[name="uplimit"]:checked');
+  if (!plan) return;
+  fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({plan:plan.value, billing:'monthly', email:'{{ session["user"] }}'})})
+    .then(function(r){ return r.json(); })
+    .then(function(data){ if(data.url) window.location.href=data.url; else showToast('Fehler: '+(data.error||'Stripe'),'error'); });
+}
+
+function planLabel(p) { return ({starter:'Starter Plan',pro:'Pro Plan',business:'Business Plan'})[p] || (p ? p+' Plan' : '—'); }
+/* Preis kommt aus dem Panel – nicht fest einprogrammiert */
+function planPrice(p) { return PLAN_PRICE_TEXT || ''; }
+
+function updateQuota(used, limit) {
+  var unbegrenzt = limit >= 999999;
+  var text = document.getElementById('quota-text');
+  var bar  = document.querySelector('.quota-bar');
+  if (unbegrenzt) {
+    // Ohne Grenze ergibt ein Fortschrittsbalken keinen Sinn
+    text.textContent = used + (used === 1 ? ' Beleg' : ' Belege') + ' · unbegrenzt';
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+  if (bar) bar.style.display = '';
+  text.textContent = used + ' / ' + limit;
+  document.getElementById('quota-fill').style.width = (limit > 0 ? Math.min(100, (used/limit)*100) : 0) + '%';
+}
+
+function showToast(msg, type) {
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;top:20px;right:20px;padding:14px 22px;border-radius:12px;font-weight:700;font-size:14px;z-index:9999;color:#fff;background:' + (type==='success'?'#10b981':'#ef4444');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 4000);
+}
+
+// ── Navigation ────────────────────────────────────────────────
+var LANG = {
+  de:{scan:'Belege scannen',folders:'Ordner',reports:'Berichte',settings:'Mein Konto',team:'Mitarbeiter'},
+  en:{scan:'Scan Receipts',folders:'Folders',reports:'Reports',settings:'My Account',team:'Team'},
+  ar:{scan:'مسح الإيصالات',folders:'المجلدات',reports:'التقارير',settings:'حسابي',team:'الموظفون'}
+};
+var currentLang = 'de';
+
+function goTo(name) {
+  ['scan','folders','reports','settings','team'].forEach(function(s) {
+    var el = document.getElementById('sec-'+s);
+    if(el) el.style.display = s===name ? 'block' : 'none';
+  });
+  ['scan','folders','reports','settings','team'].forEach(function(s) {
+    var btn = document.getElementById('nb-'+s);
+    if(btn) btn.classList.toggle('active', s===name);
+  });
+  document.getElementById('section-title').textContent = LANG[currentLang][name] || name;
+  if(name==='reports') renderReports();
+  if(name==='folders') renderFolders(openFolderId);
+  if(name==='team') loadTeam();
+  if(name==='settings') { loadAccount(); loadCompany(); }
+}
+
+// ── Mitarbeiter-Verwaltung ────────────────────────────────────
+var TEAM = {limit:0, used:0};
+
+async function loadTeam() {
+  var box = document.getElementById('team-list');
+  box.innerHTML = '<p style="color:var(--ink-3);font-size:13px">Wird geladen…</p>';
+  try {
+    var r = await fetch('/api/team');
+    var d = await r.json();
+    TEAM = d;
+    document.getElementById('team-count').textContent = d.used + ' / ' + d.limit + ' Mitarbeitern';
+    var btn = document.getElementById('team-add-btn');
+    btn.disabled = !d.can_add;
+    btn.style.opacity = d.can_add ? '1' : '.5';
+    btn.textContent = d.can_add ? '+ Mitarbeiter hinzufügen' : 'Limit erreicht';
+
+    if (!d.employees.length) {
+      box.innerHTML = '<div style="text-align:center;padding:30px 10px;color:var(--ink-3)">'
+        + '<p style="font-weight:600;margin:0 0 4px">Noch keine Mitarbeiter</p>'
+        + '<p style="font-size:13px;margin:0">Fügen Sie Mitarbeiter hinzu, damit sie Belege für Sie scannen können.</p></div>';
+      return;
+    }
+    box.innerHTML = '<table class="tbl" style="width:100%"><thead><tr>'
+      + '<th>Name</th><th>E-Mail</th><th>Ordner</th><th class="r">Belege</th><th class="r">Aktionen</th>'
+      + '</tr></thead><tbody>'
+      + d.employees.map(function(e){
+          return '<tr><td><strong>' + esc(e.name) + '</strong></td>'
+            + '<td style="color:var(--ink-2)">' + esc(e.email) + '</td>'
+            + '<td>' + (e.folder_name ? esc(e.folder_name) : '<span style="color:var(--ink-3)">— alle zusammen —</span>') + '</td>'
+            + '<td class="r">' + e.receipts + '</td>'
+            + '<td class="r"><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'
+            + '<button class="btn-sm" style="font-size:11px;padding:4px 8px" onclick="editEmployee(\'' + e.email + '\')">Ordner ändern</button>'
+            + '<button class="btn-sm" style="font-size:11px;padding:4px 8px;color:var(--red);border-color:var(--red)" onclick="removeEmployee(\'' + e.email + '\',\'' + esc(e.name) + '\')">Entfernen</button>'
+            + '</div></td></tr>';
+        }).join('') + '</tbody></table>';
+  } catch(err) {
+    box.innerHTML = '<p style="color:var(--red)">Fehler beim Laden.</p>';
+  }
+}
+
+function esc(t){ var d=document.createElement('div'); d.textContent=t==null?'':String(t); return d.innerHTML; }
+
+function _fillFolderSelect() {
+  var sel = document.getElementById('emp-folder');
+  var opts = '<option value="">— keinen Ordner (alle zusammen) —</option>';
+  Object.keys(folders).forEach(function(fid){
+    opts += '<option value="' + fid + '">' + esc(folders[fid].name) + '</option>';
+  });
+  sel.innerHTML = opts;
+}
+
+function openAddEmployee() {
+  if (!TEAM.can_add) return;
+  document.getElementById('emp-modal-title').textContent = 'Mitarbeiter hinzufügen';
+  document.getElementById('emp-save-btn').textContent = 'Hinzufügen';
+  document.getElementById('emp-edit-email').value = '';
+  document.getElementById('emp-name').value = '';
+  document.getElementById('emp-email').value = '';
+  document.getElementById('emp-email').disabled = false;
+  _fillFolderSelect();
+  document.getElementById('emp-folder').value = '';
+  document.getElementById('modal-employee').classList.add('open');
+}
+
+function editEmployee(email) {
+  var e = (TEAM.employees || []).find(function(x){ return x.email === email; });
+  if (!e) return;
+  document.getElementById('emp-modal-title').textContent = 'Ordner ändern';
+  document.getElementById('emp-save-btn').textContent = 'Speichern';
+  document.getElementById('emp-edit-email').value = email;
+  document.getElementById('emp-name').value = e.name;
+  document.getElementById('emp-email').value = e.email;
+  document.getElementById('emp-email').disabled = true;      // E-Mail nicht änderbar
+  _fillFolderSelect();
+  document.getElementById('emp-folder').value = e.folder_id || '';
+  document.getElementById('modal-employee').classList.add('open');
+}
+
+async function saveEmployee() {
+  var editEmail = document.getElementById('emp-edit-email').value;
+  var name   = document.getElementById('emp-name').value.trim();
+  var email  = document.getElementById('emp-email').value.trim().toLowerCase();
+  var folder = document.getElementById('emp-folder').value || null;
+
+  if (editEmail) {
+    // Bestehenden Mitarbeiter ändern (Ordner/Name)
+    var r = await fetch('/api/team/' + encodeURIComponent(editEmail), {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({folder_id:folder, name:name})
+    });
+    var d = await r.json();
+    if (!d.success) { await uiAlert(d.error || 'Fehler'); return; }
+  } else {
+    if (!email || email.indexOf('@') < 0) { await uiAlert('Bitte eine gültige E-Mail eingeben.'); return; }
+    var r = await fetch('/api/team', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email, name:name, folder_id:folder})
+    });
+    var d = await r.json();
+    if (!d.success) { await uiAlert(d.error || 'Fehler'); return; }
+  }
+  document.getElementById('modal-employee').classList.remove('open');
+  loadTeam();
+}
+
+async function removeEmployee(email, name) {
+  var ok = await uiConfirm('Mitarbeiter "' + name + '" entfernen? Die bereits gescannten Belege bleiben bei Ihnen erhalten.', {danger:true, confirmText:'Entfernen'});
+  if (!ok) return;
+  var r = await fetch('/api/team/' + encodeURIComponent(email), {method:'DELETE'});
+  var d = await r.json();
+  if (!d.success) { await uiAlert(d.error || 'Fehler'); return; }
+  loadTeam();
+}
+
+// ── Scan ──────────────────────────────────────────────────────
+function triggerUpload() {
+  document.getElementById('file-input').click();
+}
+
+async function uploadReceipt(input) {
+  var files = Array.from(input.files || []);
+  if (!files.length) return;
+
+  var prog = document.getElementById('scan-progress');
+  var stat = document.getElementById('scan-status');
+  prog.style.display = 'flex';
+
+  var total      = files.length;
+  var done       = 0;
+  var successCnt = 0;
+  var failCnt    = 0;
+  var limitHit   = false;
+  var kontoStop  = null;   // echte Meldung bei Zahlungs-/Konto-Problem
+  var letzterFehler = null;  // echte Fehlermeldung vom Server (falls Lesen scheitert)
+
+  for (var f = 0; f < files.length; f++) {
+    var file = files[f];
+    stat.textContent = 'Scanne Beleg ' + (f+1) + ' von ' + total + '...';
+    var fd = new FormData();
+    fd.append('file', file);
+    try {
+      var res  = await fetch('/api/scan', {method:'POST', body: fd});
+      var data = await res.json();
+      if (data.success) {
+        receipts.push(data.receipt);
+        renderReceipts(receipts);
+        USER.receipts_used = (USER.receipts_used || 0) + 1;
+        updateQuota(USER.receipts_used, USER.receipts_limit);
+        successCnt++;
+      } else {
+        // Limit erreicht -> abbrechen (Rest würde auch scheitern)
+        if (data.error === 'limit_reached') { limitHit = true; break; }
+        // Konto nicht aktiv / Business-Sonderfall -> abbrechen + echte Meldung merken
+        if (data.error === 'payment_required' || data.error === 'contact_support') {
+          kontoStop = data.message || 'Ihr Konto ist derzeit nicht aktiv.';
+          break;
+        }
+        // Sonst: echte Fehlermeldung vom Server merken (zeigt die wahre Ursache)
+        letzterFehler = data.error || data.message || null;
+        failCnt++;
+      }
+    } catch(e) {
+      failCnt++;
+    }
+    done++;
+  }
+
+  prog.style.display = 'none';
+  input.value = '';
+
+  if (kontoStop) {
+    await uiAlert(kontoStop);
+    if (successCnt > 0) showToast(successCnt + ' Belege gescannt.', 'success');
+    return;
+  }
+  if (limitHit) {
+    document.getElementById('modal-limit').classList.add('open');
+    if (successCnt > 0) showToast(successCnt + ' Belege gescannt, dann Limit erreicht.', 'success');
+    return;
+  }
+  if (total === 1) {
+    if (successCnt === 1) showToast('Beleg erfolgreich gescannt!', 'success');
+    else if (letzterFehler) showToast(letzterFehler, 'error');
+    else showToast('Beleg konnte nicht gelesen werden. Besseres Foto versuchen.', 'error');
+  } else {
+    var msg = successCnt + ' von ' + total + ' Belegen gescannt.';
+    if (failCnt > 0) msg += ' ' + failCnt + ' fehlgeschlagen.';
+    if (failCnt > 0 && letzterFehler) msg += ' (' + letzterFehler + ')';
+    showToast(msg, failCnt > 0 ? 'error' : 'success');
+  }
+}
+
+function renderReceipts(list) {
+  document.getElementById('s-total').textContent  = list.length;
+  var total = list.reduce(function(s,r){ return s+(r.total||0); }, 0);
+  document.getElementById('s-amount').textContent = total.toFixed(2).replace('.',',') + ' €';
+  document.getElementById('s-folders').textContent = Object.keys(folders).length;
+  var empty = document.getElementById('receipts-empty');
+  var table = document.getElementById('receipts-table');
+  if (!list.length) { empty.style.display='block'; table.style.display='none'; return; }
+  empty.style.display = 'none';
+  table.style.display = 'table';
+  document.getElementById('receipts-tbody').innerHTML = list.slice().reverse().slice(0,30).map(function(r) {
+    var fname = '—';
+    if (r.folder_id && folders[r.folder_id]) fname = folders[r.folder_id].name;
+    var net = parseFloat(r.net)||0, vat = parseFloat(r.vat)||0;
+    var vatP = net>0 ? Math.round(vat/net*100) : 0;
+    return '<tr>'
+      + '<td><input type="checkbox" class="rcheck" value="' + r.id + '" data-emp="' + (r.employee_email||'') + '" onchange="updateSelection()" style="width:16px;height:16px;cursor:pointer"></td>'
+      + '<td style="font-size:12px;color:#64748b;font-family:monospace">' + (r.doc_number ? esc(r.doc_number) : '—') + '</td>'
+      + '<td><strong>' + (r.vendor||'—') + '</strong>'
+        + (r.employee ? '<span style="display:inline-block;margin-left:6px;font-size:10.5px;font-weight:600;color:var(--brand-ink);background:var(--brand-soft);padding:2px 7px;border-radius:5px">von ' + esc(r.employee) + '</span>' : '')
+        + '</td>'
+      + '<td>' + (r.date||'—') + '</td>'
+      + '<td class="r">' + (r.total!=null ? (parseFloat(r.total)).toFixed(2).replace('.',',')+'&nbsp;€' : '—') + '</td>'
+      + '<td class="r" style="color:var(--ink-2)">' + vatP + '%</td>'
+      + '<td><span class="badge badge-cat">' + (r.category||'—') + '</span></td>'
+      + '<td style="font-size:12px;color:#64748b">' + fname + '</td>'
+      + '<td class="r"><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'
+      + (r.has_original ? '<button class="btn-sm" style="font-size:11px;padding:4px 8px;border-color:#4934d4;color:#4934d4" onclick="viewOriginal(' + r.id + (r.employee_email ? ",'" + r.employee_email + "'" : "") + ')">Original</button>' : '')
+      + '<button class="btn-sm" style="font-size:11px;padding:4px 8px" onclick="openEditReceipt(' + r.id + (r.employee_email ? ",'" + r.employee_email + "'" : "") + ')">Bearbeiten</button>'
+      + '<button class="btn-sm" style="font-size:11px;padding:4px 8px" onclick="openAddToFolder(' + r.id + (r.employee_email ? ",'" + r.employee_email + "'" : "") + ')">Ordner</button>'
+      + '<button class="btn-sm" style="font-size:11px;padding:4px 8px" onclick="deleteReceipt(' + r.id + (r.employee_email ? ",'" + r.employee_email + "'" : "") + ')">Löschen</button>'
+      + '</div></td></tr>';
+  }).join('');
+}
+
+async function deleteReceipt(id, empEmail) {
+  if (!await uiConfirm('Beleg löschen?')) return;
+  var url = '/api/receipts/' + id + (empEmail ? '?emp=' + encodeURIComponent(empEmail) : '');
+  var res = await fetch(url, {method:'DELETE'});
+  if (!res.ok) { await uiAlert('Beleg konnte nicht gelöscht werden.'); return; }
+  // Den RICHTIGEN Beleg lokal entfernen: gleiche ID UND gleicher Besitzer.
+  // (Chef- und Mitarbeiter-Belege können dieselbe ID-Nummer haben.)
+  var ziel = empEmail || '';
+  receipts = receipts.filter(function(r){
+    if (r.id !== id) return true;
+    return (r.employee_email || '') !== ziel;
+  });
+  renderReceipts(receipts);
+}
+
+// ── Sammel-Auswahl (Häkchen) ──
+// ── Original-Beleg ansehen ──
+async function viewOriginal(id, empEmail) {
+  var body = document.getElementById('orig-body');
+  body.innerHTML = '<p style="padding:20px;color:#9aa3b2;font-size:13px">Wird geladen…</p>';
+  document.getElementById('modal-original').classList.add('open');
+  var url = '/api/receipts/' + id + '/original' + (empEmail ? '?emp=' + encodeURIComponent(empEmail) : '');
+  var res = await fetch(url);
+  if (!res.ok) {
+    var e = await res.json();
+    body.innerHTML = '<p style="padding:20px;color:#9aa3b2;font-size:13px">' + (e.error || 'Original nicht verfügbar.') + '</p>';
+    return;
+  }
+  var d = await res.json();
+  document.getElementById('orig-title').textContent = d.vendor || 'Original-Beleg';
+  document.getElementById('orig-sub').textContent = (d.date ? d.date + ' · ' : '') + (d.filename || '');
+  var dl = document.getElementById('orig-download');
+  dl.href = d.original;
+  // Typ am tatsächlichen Inhalt erkennen, nicht nur am gespeicherten Merker.
+  var istPdf = (d.original || '').indexOf('application/pdf') !== -1
+            || (d.kind === 'pdf' && (d.original || '').indexOf('image/') === -1);
+  dl.download = (d.filename || ('beleg-' + id + (istPdf ? '.pdf' : '.jpg')));
+  if (istPdf) {
+    // PDF: kompakt im Fenster + klarer Knopf zum Öffnen (nicht Vollbild-Viewer)
+    body.innerHTML =
+      '<div style="text-align:center;padding:10px">'
+      + '<iframe src="' + d.original + '#toolbar=0&view=FitH" style="width:100%;height:48vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>'
+      + '<a href="' + d.original + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex">PDF in neuem Tab öffnen</a>'
+      + '</div>';
+  } else {
+    body.innerHTML = '<img src="' + d.original + '" style="max-width:100%;border-radius:8px;display:block;margin:0 auto">';
+  }
+}
+
+async function sendSupport() {
+  var subject = document.getElementById('sup-subject').value.trim();
+  var message = document.getElementById('sup-message').value.trim();
+  var status  = document.getElementById('sup-status');
+  var btn     = document.getElementById('sup-send');
+  if (message.length < 5) {
+    status.style.display='block'; status.style.color='var(--red)';
+    status.textContent='Bitte beschreiben Sie Ihr Anliegen etwas genauer.';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Wird gesendet…';
+  try {
+    var r = await fetch('/api/support', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({subject:subject, message:message})});
+    var d = await r.json();
+    if (d.success) {
+      status.style.display='block'; status.style.color='var(--green)';
+      status.textContent='Danke! Wir haben Ihre Nachricht erhalten und melden uns innerhalb von 48 Stunden.';
+      document.getElementById('sup-subject').value='';
+      document.getElementById('sup-message').value='';
+    } else {
+      status.style.display='block'; status.style.color='var(--red)';
+      status.textContent=d.error||'Fehler beim Senden.';
+    }
+  } catch(e) {
+    status.style.display='block'; status.style.color='var(--red)';
+    status.textContent='Fehler beim Senden. Bitte später erneut versuchen.';
+  }
+  btn.disabled = false; btn.textContent = 'Nachricht senden';
+}
+
+function selectedItems() {
+  return Array.prototype.map.call(document.querySelectorAll('.rcheck:checked'), function(c){
+    return { id: parseInt(c.value), emp: c.getAttribute('data-emp') || '' };
+  });
+}
+function selectedIds() {
+  return selectedItems().map(function(x){ return x.id; });
+}
+function updateSelection() {
+  var ids = selectedIds();
+  var bar = document.getElementById('bulk-bar');
+  bar.style.display = ids.length ? 'flex' : 'none';
+  document.getElementById('bulk-count').textContent = ids.length + ' ausgewählt';
+  var all = document.querySelectorAll('.rcheck');
+  var ca = document.getElementById('check-all');
+  if (ca) ca.checked = (ids.length === all.length && all.length > 0);
+}
+function toggleAll(cb) {
+  document.querySelectorAll('.rcheck').forEach(function(c){ c.checked = cb.checked; });
+  updateSelection();
+}
+function clearSelection() {
+  document.querySelectorAll('.rcheck').forEach(function(c){ c.checked = false; });
+  var ca = document.getElementById('check-all'); if (ca) ca.checked = false;
+  updateSelection();
+}
+async function bulkDelete() {
+  var items = selectedItems();
+  if (!items.length) return;
+  if (!await uiConfirm(items.length + ' Belege löschen?')) return;
+  for (var i=0;i<items.length;i++){
+    var it = items[i];
+    var url = '/api/receipts/' + it.id + (it.emp ? '?emp=' + encodeURIComponent(it.emp) : '');
+    await fetch(url, {method:'DELETE'});
+  }
+  // Lokal die RICHTIGEN Belege entfernen (gleiche id UND gleicher Besitzer)
+  receipts = receipts.filter(function(r){
+    return !items.some(function(it){
+      return it.id === r.id && (it.emp||'') === (r.employee_email||'');
+    });
+  });
+  clearSelection();
+  renderReceipts(receipts);
+}
+function bulkToFolder() {
+  var ids = selectedIds();
+  if (!ids.length) return;
+  var sel = document.getElementById('bulk-folder-select');
+  var opts = '<option value="">— Ordner wählen —</option>';
+  Object.keys(folders).forEach(function(fid){
+    opts += '<option value="'+fid+'">'+folders[fid].name+'</option>';
+  });
+  sel.innerHTML = opts;
+  document.getElementById('bulk-count-modal').textContent = ids.length;
+  document.getElementById('modal-bulk-folder').classList.add('open');
+}
+async function confirmBulkToFolder() {
+  var fid = document.getElementById('bulk-folder-select').value;
+  if (!fid) { uiAlert('Bitte einen Ordner wählen.'); return; }
+  var items = selectedItems();
+  for (var i=0;i<items.length;i++){
+    var it = items[i];
+    await fetch('/api/folders/'+fid+'/add-receipt', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({receipt_id:it.id, emp:it.emp})});
+    var idx = receipts.findIndex(function(r){ return r.id===it.id && (r.employee_email||'')===(it.emp||''); });
+    if (idx>=0) receipts[idx].folder_id = fid;
+  }
+  document.getElementById('modal-bulk-folder').classList.remove('open');
+  clearSelection();
+  renderReceipts(receipts);
+}
+
+var editingReceiptId = null;
+var editingReceiptEmp = '';
+function _findReceipt(id, emp) {
+  emp = emp || '';
+  return receipts.find(function(x){ return x.id === id && (x.employee_email||'') === emp; });
+}
+function openEditReceipt(id, emp) {
+  emp = emp || '';
+  var r = _findReceipt(id, emp);
+  if (!r) return;
+  editingReceiptId = id;
+  editingReceiptEmp = emp;
+  document.getElementById('er-vendor').value   = r.vendor||'';
+  document.getElementById('er-docnr').value    = r.doc_number||'';
+  document.getElementById('er-date').value     = r.date||'';
+  document.getElementById('er-category').value = r.category||'';
+  document.getElementById('er-net').value      = (parseFloat(r.net)||0).toFixed(2);
+  document.getElementById('er-vat').value      = (parseFloat(r.vat)||0).toFixed(2);
+  recalcVat();
+  document.getElementById('modal-edit-receipt').classList.add('open');
+}
+function recalcVat() {
+  var net = parseFloat(document.getElementById('er-net').value)||0;
+  var vat = parseFloat(document.getElementById('er-vat').value)||0;
+  var total = net + vat;
+  var vatP = net>0 ? Math.round(vat/net*100) : 0;
+  document.getElementById('er-total-disp').textContent = total.toFixed(2).replace('.',',')+' €';
+  document.getElementById('er-vatp-disp').textContent = vatP+'%';
+}
+async function saveEditReceipt() {
+  if (editingReceiptId == null) return;
+  var net = parseFloat(document.getElementById('er-net').value)||0;
+  var vat = parseFloat(document.getElementById('er-vat').value)||0;
+  var body = {
+    vendor:   document.getElementById('er-vendor').value,
+    doc_number: document.getElementById('er-docnr').value,
+    date:     document.getElementById('er-date').value,
+    category: document.getElementById('er-category').value,
+    net: net, vat: vat, total: Math.round((net+vat)*100)/100
+  };
+  var url = '/api/receipts/' + editingReceiptId + (editingReceiptEmp ? '?emp=' + encodeURIComponent(editingReceiptEmp) : '');
+  var r = await (await fetch(url, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})).json();
+  if (r.success) {
+    var idx = receipts.findIndex(function(x){ return x.id === editingReceiptId && (x.employee_email||'') === editingReceiptEmp; });
+    if (idx >= 0) {
+      // Mitarbeiter-Vermerk behalten (die API gibt ihn nicht zurück)
+      var emp = receipts[idx].employee, empMail = receipts[idx].employee_email;
+      receipts[idx] = r.receipt;
+      if (emp) { receipts[idx].employee = emp; receipts[idx].employee_email = empMail; }
+    }
+    document.getElementById('modal-edit-receipt').classList.remove('open');
+    renderReceipts(receipts);
+  } else { uiAlert(r.error||'Fehler beim Speichern'); }
+}
+
+function exportExcel() { window.location.href = '/api/export/excel'; }
+
+// ── Folders ───────────────────────────────────────────────────
+function renderFolders(openFid) {
+  openFolderId = openFid;
+  document.getElementById('s-folders').textContent = Object.keys(folders).length;
+  var grid = document.getElementById('folders-grid');
+
+  // Ein Ordner ist geöffnet -> nur diesen zeigen (Detail-Ansicht)
+  if (openFid && folders[openFid]) {
+    grid.style.display = 'block';
+    grid.innerHTML = folderDetailHtml(openFid, folders[openFid]);
+    return;
+  }
+
+  // Sonst: Übersicht aller Ordner als Kacheln
+  grid.style.display = '';
+  var entries = Object.entries(folders);
+  var addBtn = '<div class="folder-card add-folder" onclick="openCreateFolderModal()" style="cursor:pointer">'
+    + '<div class="folder-icon"><svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px"><path d="M12 5v14M5 12h14" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/></svg></div>'
+    + '<div class="folder-name" style="color:#9aa3b2">Neuer Ordner</div></div>';
+  if (!entries.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><p>Noch keine Ordner</p><span>Erstellen Sie einen Ordner, um Ihre Belege zu sortieren.</span></div>' + addBtn;
+    return;
+  }
+  grid.innerHTML = entries.map(function(e){ return folderCardHtml(e[0], e[1]); }).join('') + addBtn;
+}
+
+/* Kachel in der Übersicht – schlicht: Name, Anzahl, Öffnen */
+function folderCardHtml(fid, f) {
+  var fr = receipts.filter(function(r){ return r.folder_id === fid; });
+  var sum = fr.reduce(function(a,r){ return a + (parseFloat(r.total)||0); }, 0);
+  return '<div class="folder-card" onclick="toggleFolder(\'' + fid + '\')" style="cursor:pointer">'
+    + '<div class="folder-icon"><svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="#4934d4" stroke-width="1.8"/></svg></div>'
+    + '<div class="folder-name">' + f.name + '</div>'
+    + '<div class="folder-count">' + fr.length + (fr.length === 1 ? ' Beleg' : ' Belege')
+    + (sum > 0 ? ' · ' + sum.toFixed(2).replace('.', ',') + '\u00a0€' : '') + '</div>'
+    + '</div>';
+}
+
+/* Detail-Ansicht eines geöffneten Ordners */
+function folderDetailHtml(fid, f) {
+  var fr = receipts.filter(function(r){ return r.folder_id === fid; });
+  var withImg = fr.filter(function(r){ return r.has_original; }).length;
+  var sum = fr.reduce(function(a,r){ return a + (parseFloat(r.total)||0); }, 0);
+
+  var html = '<button class="btn btn-ghost btn-sm" onclick="toggleFolder(null)" style="margin-bottom:14px">&larr; Alle Ordner</button>'
+    + '<div class="card">'
+    + '<div class="card-head" style="align-items:center">'
+    + '<div style="display:flex;align-items:center;gap:12px">'
+    + '<svg viewBox="0 0 24 24" fill="none" style="width:26px;height:26px;flex:none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="#4934d4" stroke-width="1.8" fill="#efecfd"/></svg>'
+    + '<div><h2 style="margin:0">' + f.name + '</h2>'
+    + '<div style="font-size:12.5px;color:var(--ink-3)">' + fr.length + (fr.length === 1 ? ' Beleg' : ' Belege')
+    + (sum > 0 ? ' · ' + sum.toFixed(2).replace('.', ',') + '\u00a0€ gesamt' : '') + '</div></div>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + '<a class="btn btn-ghost btn-sm" href="/api/folders/' + fid + '/export/excel">Excel</a>'
+    + '<a class="btn btn-ghost btn-sm" href="/api/folders/' + fid + '/export/pdf" target="_blank">PDF</a>'
+    + (withImg ? '<a class="btn btn-primary btn-sm" href="/api/folders/' + fid + '/export/zip">Bilder als ZIP (' + withImg + ')</a>' : '')
+    + '<button class="btn btn-ghost btn-sm" onclick="openEditFolderModal(\'' + fid + '\')">Umbenennen</button>'
+    + '<button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:var(--red)" onclick="deleteFolder(\'' + fid + '\')">Löschen</button>'
+    + '</div></div>';
+
+  if (!fr.length) {
+    html += '<div class="card-pad"><p style="color:var(--ink-3);font-size:13.5px">Noch keine Belege in diesem Ordner. Wählen Sie in der Belegliste Belege mit den Häkchen aus und klicken Sie auf "In Ordner verschieben".</p></div>';
+  } else {
+    html += '<table class="tbl"><thead><tr><th>Beleg-Nr.</th><th>Händler</th><th>Mitarbeiter</th><th>Datum</th><th class="r">Gesamt</th><th>Kategorie</th><th>Original</th><th class="r">Aktion</th></tr></thead><tbody>'
+      + fr.map(function(r){
+        return '<tr><td style="font-size:12px;color:#64748b;font-family:monospace">' + (r.doc_number ? esc(r.doc_number) : '—') + '</td>'
+          + '<td><strong>' + (r.vendor||'—') + '</strong></td>'
+          + '<td>' + (r.employee
+              ? '<span style="font-size:11px;font-weight:600;color:var(--brand-ink);background:var(--brand-soft);padding:3px 8px;border-radius:5px">' + esc(r.employee) + '</span>'
+              : '<span style="color:var(--ink-3);font-size:12px">Ich selbst</span>') + '</td>'
+          + '<td>' + (r.date||'—') + '</td>'
+          + '<td class="r">' + (r.total != null ? r.total.toFixed(2).replace('.',',') + '\u00a0€' : '—') + '</td>'
+          + '<td><span class="badge badge-cat">' + (r.category||'—') + '</span></td>'
+          + '<td>' + (r.has_original
+              ? '<button class="btn-sm" style="font-size:11px;padding:4px 8px;border-color:#4934d4;color:#4934d4" onclick="viewOriginal(' + r.id + (r.employee_email ? ",'" + r.employee_email + "'" : "") + ')">Ansehen</button>'
+              : '<span style="color:#c2c8d2">—</span>') + '</td>'
+          + '<td class="r"><button class="btn-sm" style="font-size:11px;padding:4px 8px" onclick="removeFromFolder(' + r.id + ',\'' + fid + '\')">Entfernen</button></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function toggleFolder(fid) {
+  openFolderId = (fid && openFolderId !== fid) ? fid : null;
+  renderFolders(openFolderId);
+}
+
+function openCreateFolderModal() {
+  editingFolderId = null;
+  document.getElementById('folder-modal-title').textContent = 'Neuer Ordner';
+  document.getElementById('folder-name-input').value = '';
+  document.getElementById('folder-name-input').placeholder = 'z.B. Januar 2026';
+  document.getElementById('folder-confirm-btn').textContent = 'Erstellen';
+  document.getElementById('modal-folder').classList.add('open');
+  setTimeout(function(){ document.getElementById('folder-name-input').focus(); }, 100);
+}
+
+function openEditFolderModal(fid) {
+  editingFolderId = fid;
+  document.getElementById('folder-modal-title').textContent = 'Ordner umbenennen';
+  document.getElementById('folder-name-input').value = folders[fid] ? folders[fid].name : '';
+  document.getElementById('folder-confirm-btn').textContent = 'Speichern';
+  document.getElementById('modal-folder').classList.add('open');
+  setTimeout(function(){ document.getElementById('folder-name-input').focus(); }, 100);
+}
+
+async function confirmFolder() {
+  var name = document.getElementById('folder-name-input').value.trim();
+  if (!name) { await uiAlert('Bitte einen Namen eingeben.'); return; }
+  if (editingFolderId) {
+    var res = await fetch('/api/folders/'+editingFolderId, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name})});
+    if ((await res.json()).success) { folders[editingFolderId].name = name; renderFolders(openFolderId); }
+  } else {
+    var res = await fetch('/api/folders', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:name})});
+    var d   = await res.json();
+    if (d.success) {
+      folders[d.folder_id] = {name:d.name, receipt_ids:[]};
+      renderFolders(openFolderId);
+      document.getElementById('s-folders').textContent = Object.keys(folders).length;
+    }
+  }
+  document.getElementById('modal-folder').classList.remove('open');
+}
+
+async function deleteFolder(fid) {
+  if (!await uiConfirm('Ordner "' + folders[fid].name + '" löschen?')) return;
+  var res = await fetch('/api/folders/'+fid, {method:'DELETE'});
+  if ((await res.json()).success) {
+    delete folders[fid];
+    receipts.forEach(function(r){ if(r.folder_id===fid) r.folder_id=null; });
+    renderFolders(null); renderReceipts(receipts);
+  }
+}
+
+function openAddToFolder(rid, emp) {
+  addingReceiptId = rid;
+  addingReceiptEmp = emp || '';
+  var sel = document.getElementById('folder-select');
+  sel.innerHTML = '<option value="">-- Ordner wählen --</option>';
+  Object.entries(folders).forEach(function(e){ sel.innerHTML += '<option value="'+e[0]+'">'+e[1].name+'</option>'; });
+  document.getElementById('modal-add-to-folder').classList.add('open');
+}
+
+async function confirmAddToFolder() {
+  var fid = document.getElementById('folder-select').value;
+  if (!fid) { uiAlert('Bitte einen Ordner wählen.'); return; }
+  var res = await fetch('/api/folders/'+fid+'/add-receipt', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({receipt_id:addingReceiptId, emp:addingReceiptEmp})});
+  if ((await res.json()).success) {
+    var r = receipts.find(function(r){ return r.id===addingReceiptId && (r.employee_email||'')===addingReceiptEmp; });
+    if (r) { r.folder_id = fid; if(!folders[fid].receipt_ids.includes(addingReceiptId)) folders[fid].receipt_ids.push(addingReceiptId); }
+    renderReceipts(receipts);
+    document.getElementById('modal-add-to-folder').classList.remove('open');
+  }
+}
+
+async function removeFromFolder(rid, fid) {
+  var r = receipts.find(function(x){ return x.id===rid; });
+  if (r) r.folder_id = null;
+  if (folders[fid]) folders[fid].receipt_ids = folders[fid].receipt_ids.filter(function(i){ return i!==rid; });
+  await fetch('/api/receipts/'+rid, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({folder_id:null})});
+  renderFolders(openFolderId); renderReceipts(receipts);
+}
+
+// ── Reports ───────────────────────────────────────────────────
+function setReportPeriod(p, btn) {
+  currentPeriod = p;
+  document.querySelectorAll('.report-filters .btn-sm').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('month-filter').style.display = p==='monthly' ? 'flex' : 'none';
+  renderReports();
+}
+
+function getFilteredReceipts() {
+  var year  = parseInt(document.getElementById('filter-year').value) || 2025;
+  var month = document.getElementById('filter-month').value;
+  return receipts.filter(function(r) {
+    if (!r.date) return false;
+    var pts = r.date.split('.');
+    if (pts.length < 3) return false;
+    if (parseInt(pts[2]) !== year) return false;
+    if (currentPeriod==='monthly' && month!=='all' && parseInt(pts[1])!==parseInt(month)) return false;
+    if (currentPeriod==='quarterly') {
+      var q  = Math.ceil(parseInt(pts[1])/3);
+      var fq = Math.ceil((new Date().getMonth()+1)/3);
+      if (q !== fq) return false;
+    }
+    return true;
+  });
+}
+
+function renderReports() {
+  var list = getFilteredReceipts();
+  var cats = {};
+  list.forEach(function(r){ var c=r.category||'Sonstiges'; cats[c]=(cats[c]||0)+(r.total||0); });
+  var entries = Object.entries(cats);
+  var grid = document.getElementById('cat-stats');
+  if (!entries.length) {
+    grid.innerHTML = '<div class="kpi" style="grid-column:1/-1"><div class="lab">Keine Daten</div><div class="val" style="font-size:16px;color:var(--ink-3)">Keine Belege für diesen Zeitraum</div></div>';
+    document.getElementById('report-empty').style.display = 'block';
+    document.getElementById('report-table').style.display = 'none';
+    document.getElementById('report-table-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('report-empty').style.display = 'none';
+  document.getElementById('report-table-empty').style.display = 'none';
+  var totalAll = entries.reduce(function(s,e){ return s+e[1]; }, 0);
+  grid.innerHTML = '<div class="kpi"><div class="lab">Gesamt</div><div class="val num">' + totalAll.toFixed(2).replace('.',',') + '&nbsp;€</div></div>'
+    + entries.map(function(e){ return '<div class="kpi"><div class="lab">'+e[0]+'</div><div class="val num">'+e[1].toFixed(2).replace('.',',')+'&nbsp;€</div></div>'; }).join('');
+  var canvas = document.getElementById('report-chart');
+  canvas.width = canvas.parentElement.clientWidth - 44 || 600;
+  var ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var colors = ['#4934d4','#6b5ae0','#0ea36b','#c77800','#d64253','#8b5cf6','#0891b2','#db2777'];
+  var chartType = (document.getElementById('chart-type')||{}).value || 'bar';
+  var max = Math.max.apply(null, entries.map(function(e){ return e[1]; }));
+
+  if (chartType === 'pie') {
+    drawPie(ctx, W, H, entries, totalAll, colors);
+  } else if (chartType === 'step') {
+    drawStep(ctx, W, H, entries, max, colors);
+  } else {
+    drawBars(ctx, W, H, entries, max, colors);
+  }
+
+  document.getElementById('report-table').style.display = 'table';
+  document.getElementById('report-tbody').innerHTML = list.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).map(function(r){
+    return '<tr><td>'+(r.date||'—')+'</td><td><strong>'+(r.vendor||'—')+'</strong></td><td><span class="badge badge-cat">'+(r.category||'—')+'</span></td><td>'+(r.total!=null?r.total.toFixed(2).replace('.',',')+'&nbsp;€':'—')+'</td></tr>';
+  }).join('');
+}
+
+function drawBars(ctx, W, H, entries, max, colors) {
+  var bw = Math.min(70, (W-80)/(entries.length*2));
+  entries.forEach(function(e,i) {
+    var h = (e[1]/max)*(H-70), x = 40+(W-80)/(entries.length)*(i+0.5)-bw/2;
+    ctx.fillStyle = colors[i%colors.length];
+    roundRectFill(ctx, x, H-h-40, bw, h, 6);
+    ctx.fillStyle='#5a6478'; ctx.font='11px Inter, sans-serif'; ctx.textAlign='center';
+    ctx.fillText(e[0].slice(0,12), x+bw/2, H-20);
+    ctx.fillStyle='#0f1729'; ctx.font='bold 12px Inter, sans-serif';
+    ctx.fillText(e[1].toFixed(0)+'€', x+bw/2, H-h-48);
+  });
+}
+function drawStep(ctx, W, H, entries, max, colors) {
+  var n = entries.length, stepW = (W-80)/n, baseY = H-40;
+  ctx.beginPath(); ctx.moveTo(40, baseY);
+  entries.forEach(function(e,i){
+    var h = (e[1]/max)*(H-70), y = baseY - h, x0 = 40+stepW*i, x1 = 40+stepW*(i+1);
+    ctx.lineTo(x0, y); ctx.lineTo(x1, y);
+  });
+  ctx.lineTo(40+stepW*n, baseY);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(73,52,212,0.12)'; ctx.fill();
+  ctx.strokeStyle = '#4934d4'; ctx.lineWidth = 2.5; ctx.stroke();
+  entries.forEach(function(e,i){
+    var h=(e[1]/max)*(H-70), x=40+stepW*(i+0.5);
+    ctx.fillStyle='#5a6478'; ctx.font='11px Inter, sans-serif'; ctx.textAlign='center';
+    ctx.fillText(e[0].slice(0,12), x, H-20);
+    ctx.fillStyle='#0f1729'; ctx.font='bold 12px Inter, sans-serif';
+    ctx.fillText(e[1].toFixed(0)+'€', x, baseY-h-8);
+  });
+}
+function drawPie(ctx, W, H, entries, total, colors) {
+  var cx = W*0.34, cy = H/2, r = Math.min(H/2-14, W*0.20), start = -Math.PI/2;
+  entries.forEach(function(e,i){
+    var slice = (e[1]/total)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,start+slice); ctx.closePath();
+    ctx.fillStyle = colors[i%colors.length]; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    start += slice;
+  });
+  // Legende rechts
+  var lx = W*0.60, ly = cy - entries.length*11;
+  ctx.textAlign='left';
+  entries.forEach(function(e,i){
+    var y = ly + i*24;
+    ctx.fillStyle=colors[i%colors.length]; roundRectFill(ctx, lx, y-9, 13, 13, 3);
+    ctx.fillStyle='#0f1729'; ctx.font='12px Inter, sans-serif';
+    var pct = ((e[1]/total)*100).toFixed(0);
+    ctx.fillText(e[0].slice(0,16)+'  '+e[1].toFixed(0)+'€ ('+pct+'%)', lx+20, y+2);
+  });
+}
+function roundRectFill(ctx,x,y,w,h,r){
+  if(h<r)r=h/2; ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fill();
+}
+
+// ── Settings ──────────────────────────────────────────────────
+function changeLanguage(lang) {
+  currentLang = lang;
+  document.body.style.direction = lang==='ar' ? 'rtl' : 'ltr';
+  var active = document.querySelector('.nav-btn.active');
+  if (active) {
+    var id = active.id.replace('nb-','');
+    document.getElementById('section-title').textContent = LANG[lang][id] || '';
+  }
+}
+
+async function doCancelSubscription() {
+  var r = await fetch('/api/cancel-subscription', {method:'POST'});
+  var d = await r.json();
+  document.getElementById('modal-cancel').classList.remove('open');
+  if (d.success) {
+    await uiAlert('Ihr Abo wurde gekündigt. Ihr Zugang bleibt bis zum Ende des Abrechnungszeitraums aktiv. Eine Bestätigung haben wir Ihnen per E-Mail geschickt.');
+    location.reload();
+  } else {
+    await uiAlert(d.error || 'Die Kündigung konnte nicht durchgeführt werden.');
+  }
+}
+
+// ── Persönliche Kontodaten (Name, Handynummer) ─────────────────
+async function loadAccount() {
+  try {
+    var r = await fetch('/api/account');
+    if (!r.ok) return;
+    var a = await r.json();
+    var n = document.getElementById('ac-name'); if (n) n.value = a.name || '';
+    var p = document.getElementById('ac-phone'); if (p) p.value = a.phone || '';
+  } catch(e) {}
+}
+async function saveAccount() {
+  var body = {
+    name:  (document.getElementById('ac-name').value||'').trim(),
+    phone: (document.getElementById('ac-phone').value||'').trim()
+  };
+  var r = await fetch('/api/account', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    USER.name = d.name;
+    document.getElementById('user-name-disp').textContent = d.name || 'Benutzer';
+    var m = document.getElementById('ac-msg'); m.style.display = 'inline';
+    setTimeout(function(){ m.style.display = 'none'; }, 2500);
+  } else {
+    uiAlert(d.error || 'Fehler beim Speichern');
+  }
+}
+
+// ── Firmen-Profil ──────────────────────────────────────────────
+var _logoData = null;   // null = unverändert, "" = entfernen, "data:..." = neues Logo
+async function loadCompany() {
+  try {
+    var r = await fetch('/api/company');
+    if (!r.ok) return;
+    var c = await r.json();
+    var f = {name:'cf-name',street:'cf-street',zip:'cf-zip',city:'cf-city',phone:'cf-phone',email:'cf-email',tax_id:'cf-tax_id',tax_number:'cf-tax_number',iban:'cf-iban',bank:'cf-bank'};
+    for (var k in f) { var el = document.getElementById(f[k]); if (el) el.value = c[k] || ''; }
+    zeigeLogo(c.logo || '');
+  } catch(e) {}
+}
+function zeigeLogo(dataUrl) {
+  var box = document.getElementById('logo-preview');
+  if (!box) return;
+  if (dataUrl) box.innerHTML = '<img src="' + dataUrl + '" style="width:100%;height:100%;object-fit:contain">';
+  else box.innerHTML = '<span style="font-size:11px;color:#94a3b8;text-align:center">Kein Logo</span>';
+}
+function onLogoChosen(input) {
+  var file = input.files[0];
+  if (!file) return;
+  if (file.size > 500000) { uiAlert('Logo zu groß. Bitte ein Bild unter ~500 KB wählen.'); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) { _logoData = e.target.result; zeigeLogo(_logoData); };
+  reader.readAsDataURL(file);
+}
+function removeLogo() { _logoData = ''; zeigeLogo(''); }
+async function saveCompany() {
+  var body = {
+    name:       (document.getElementById('cf-name').value||'').trim(),
+    street:     (document.getElementById('cf-street').value||'').trim(),
+    zip:        (document.getElementById('cf-zip').value||'').trim(),
+    city:       (document.getElementById('cf-city').value||'').trim(),
+    phone:      (document.getElementById('cf-phone').value||'').trim(),
+    email:      (document.getElementById('cf-email').value||'').trim(),
+    tax_id:     (document.getElementById('cf-tax_id').value||'').trim(),
+    tax_number: (document.getElementById('cf-tax_number').value||'').trim(),
+    iban:       (document.getElementById('cf-iban').value||'').trim(),
+    bank:       (document.getElementById('cf-bank').value||'').trim()
+  };
+  if (_logoData !== null) body.logo = _logoData;   // nur senden, wenn geändert
+  var r = await fetch('/api/company', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    _logoData = null;
+    var m = document.getElementById('cf-msg'); m.style.display = 'inline';
+    setTimeout(function(){ m.style.display = 'none'; }, 2500);
+  } else {
+    uiAlert(d.error || 'Fehler beim Speichern');
+  }
+}
+
+// ── Willkommens-Popup (Firmendaten nach der Anmeldung) ─────────
+function welcomeStep2() {
+  if (SHOW_WELCOME) {
+    // Account braucht noch Firmendaten -> Schritt 2 zeigen
+    document.getElementById('wc-step1').style.display = 'none';
+    document.getElementById('wc-step2').style.display = 'block';
+  } else {
+    // Firmendaten schon erledigt -> nach der Erklärung einfach schließen
+    document.getElementById('modal-welcome').classList.remove('open');
+  }
+}
+async function saveWelcome() {
+  var body = {
+    name:   (document.getElementById('wc-name').value||'').trim(),
+    city:   (document.getElementById('wc-city').value||'').trim(),
+    street: (document.getElementById('wc-street').value||'').trim(),
+    phone:  (document.getElementById('wc-phone').value||'').trim()
+  };
+  try {
+    await fetch('/api/company', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    await fetch('/api/welcome-seen', {method:'POST'});
+  } catch(e) {}
+  document.getElementById('modal-welcome').classList.remove('open');
+  loadCompany();
+}
+async function skipWelcome() {
+  try { await fetch('/api/welcome-seen', {method:'POST'}); } catch(e) {}
+  document.getElementById('modal-welcome').classList.remove('open');
+}
+
+async function openUpgrade() {
+  var box = document.getElementById('up-options');
+  box.innerHTML = '<p style="color:#94a3b8;font-size:13px">Wird geladen…</p>';
+  document.getElementById('modal-upgrade').classList.add('open');
+  try {
+    var d = await (await fetch('/api/plans')).json();
+    var intro = document.getElementById('up-intro');
+    if (d.discount_percent > 0) intro.textContent = 'Aktion: ' + d.discount_percent + '% Rabatt!';
+    else intro.textContent = 'Wählen Sie Ihren neuen Plan.';
+    // Nur höhere Pläne als den aktuellen anbieten
+    var reihenfolge = ['starter','pro','business'];
+    var aktuellIdx = reihenfolge.indexOf(d.current);
+    var html = '';
+    var ersterHoeher = null;
+    d.plans.forEach(function(p){
+      if (reihenfolge.indexOf(p.plan) <= aktuellIdx) return;   // kein Downgrade/gleicher Plan
+      if (!ersterHoeher) ersterHoeher = p.plan;
+      var preis = p.discounted
+        ? '<s style="color:#9aa3b2">' + p.price.toFixed(2).replace('.',',') + ' €</s> <strong>' + p.price_final.toFixed(2).replace('.',',') + ' €</strong>/Monat'
+        : '<strong>' + p.price.toFixed(2).replace('.',',') + ' €</strong>/Monat';
+      html += '<label class="plan-opt"' + (ersterHoeher===p.plan?'':' style="margin-top:8px"') + '>'
+        + '<input type="radio" name="up" value="' + p.plan + '"' + (ersterHoeher===p.plan?' checked':'') + '>'
+        + '<div><strong>' + esc(p.name) + '</strong><span>' + esc(p.limit_label) + ' · ' + preis + '</span></div></label>';
+    });
+    box.innerHTML = html || '<p style="font-size:13.5px;color:#64748b">Sie haben bereits den höchsten Plan. 🎉</p>';
+  } catch(e) {
+    box.innerHTML = '<p style="color:#ef4444;font-size:13px">Preise konnten nicht geladen werden.</p>';
+  }
+}
+
+async function doUpgrade() {
+  var plan = document.querySelector('input[name="up"]:checked');
+  if (!plan) return;
+  var res  = await fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({plan:plan.value, billing:'monthly', email:'{{ session["user"] }}'})});
+  var data = await res.json();
+  if (data.url) window.location.href = data.url;
+  else uiAlert('Fehler: ' + (data.error || 'Stripe nicht konfiguriert'));
+}
+</script>
+<!-- Hinweis: App aufs Handy installieren (erscheint nur, wenn möglich) -->
+<div id="install-leiste" class="install-leiste">
+  <div class="il-icon">
+    <img src="/static/icons/icon-192.png" alt="" width="38" height="38" style="border-radius:9px">
+  </div>
+  <div class="il-text">
+    <strong>App installieren</strong>
+    <span>Direkt vom Startbildschirm öffnen</span>
+  </div>
+  <button class="il-btn" onclick="installApp()">Installieren</button>
+  <button class="il-x" onclick="installSpaeter()" aria-label="Später">&times;</button>
+</div>
+
+<!-- Untere Navigationsleiste (nur Handy) -->
+<nav class="tabbar" id="tabbar">
+  <button class="tab" id="tab-scan" onclick="tabGo('scan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>Belege</span>
+  </button>
+  {% if not is_employee %}
+  <button class="tab" id="tab-folders" onclick="tabGo('folders')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+    <span>Ordner</span>
+  </button>
+  {% endif %}
+  <button class="tab tab-main" id="tab-scanbtn" onclick="tabScan()">
+    <div class="tab-main-circle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+  </button>
+  {% if not is_employee %}
+  <button class="tab" id="tab-reports" onclick="tabGo('reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M9 19V5M14 19v-7M19 19v-11"/></svg>
+    <span>Berichte</span>
+  </button>
+  {% endif %}
+  <button class="tab" id="tab-settings" onclick="tabGo('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+    <span>Mehr</span>
+  </button>
+</nav>
+
+<script>
+// Tab-Bar: nutzt die vorhandene goTo-Funktion + markiert den aktiven Tab
+function tabGo(name) {
+  goTo(name);
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  var t = document.getElementById('tab-'+name);
+  if (t) t.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+// Der große Scan-Knopf in der Mitte löst direkt den Datei-Upload aus
+function tabScan() {
+  goTo('scan');
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  var fileInput = document.querySelector('#sec-scan input[type=file]');
+  if (fileInput) fileInput.click();
+  else window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+
+/* Hinweis "App installieren" – erscheint auf Android automatisch,
+   sobald das Handy die App als installierbar erkennt. */
+(function () {
+  var installEvent = null;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installEvent = e;
+    if (sessionStorage.getItem('install-weg') === '1') return;
+    var leiste = document.getElementById('install-leiste');
+    if (leiste) leiste.style.display = 'flex';
+  });
+
+  window.installApp = async function () {
+    if (!installEvent) return;
+    var leiste = document.getElementById('install-leiste');
+    if (leiste) leiste.style.display = 'none';
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) {}
+    installEvent = null;
+  };
+
+  window.installSpaeter = function () {
+    sessionStorage.setItem('install-weg', '1');
+    var leiste = document.getElementById('install-leiste');
+    if (leiste) leiste.style.display = 'none';
+  };
+
+  // Wenn die App schon installiert ist, nie wieder fragen
+  window.addEventListener('appinstalled', function () {
+    sessionStorage.setItem('install-weg', '1');
+  });
+})();
+</script>
+<script>
+// ── Pull-to-Refresh (Runterziehen zum Aktualisieren) ──────────────
+// Nur auf Touch-Geräten. Zieht man von ganz oben nach unten, lädt die App
+// neu – so bekommt man neue Funktionen, ohne die App zu verlassen.
+(function () {
+  if (!('ontouchstart' in window)) return;   // nur Touch/Handy
+
+  var startY = 0, ziehen = false, ausgeloest = false;
+  var SCHWELLE = 70;   // so weit muss man ziehen
+
+  // Anzeige-Element
+  var ind = document.createElement('div');
+  ind.id = 'ptr-ind';
+  ind.style.cssText = 'position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;height:0;overflow:hidden;z-index:9999;pointer-events:none;transition:height .15s ease;background:transparent;';
+  ind.innerHTML = '<div style="display:flex;align-items:center;gap:8px;color:#4934d4;font-size:13px;font-weight:600;font-family:Inter,sans-serif"><svg id="ptr-spin" viewBox="0 0 24 24" fill="none" style="width:18px;height:18px"><path d="M21 12a9 9 0 11-6.2-8.5" stroke="#4934d4" stroke-width="2.2" stroke-linecap="round"/></svg><span id="ptr-text">Zum Aktualisieren ziehen</span></div>';
+  document.body.appendChild(ind);
+
+  function amAnfang() {
+    // nur wenn die Seite ganz oben ist
+    var sc = document.querySelector('.content') || document.querySelector('.main') || document.scrollingElement || document.body;
+    return (window.scrollY || document.documentElement.scrollTop || 0) <= 0 && (sc.scrollTop || 0) <= 0;
+  }
+
+  window.addEventListener('touchstart', function (e) {
+    if (!amAnfang()) { ziehen = false; return; }
+    // Kein Pull, wenn gerade ein Fenster (Modal) offen ist
+    if (document.querySelector('.modal-overlay.open')) { ziehen = false; return; }
+    startY = e.touches[0].clientY;
+    ziehen = true; ausgeloest = false;
+  }, {passive:true});
+
+  window.addEventListener('touchmove', function (e) {
+    if (!ziehen) return;
+    var diff = e.touches[0].clientY - startY;
+    if (diff <= 0) { ind.style.height = '0px'; return; }
+    var h = Math.min(diff * 0.5, 80);
+    ind.style.height = h + 'px';
+    var txt = document.getElementById('ptr-text');
+    if (diff >= SCHWELLE) { ausgeloest = true; if (txt) txt.textContent = 'Loslassen zum Aktualisieren'; }
+    else { ausgeloest = false; if (txt) txt.textContent = 'Zum Aktualisieren ziehen'; }
+  }, {passive:true});
+
+  window.addEventListener('touchend', function () {
+    if (!ziehen) return;
+    ziehen = false;
+    if (ausgeloest) {
+      var txt = document.getElementById('ptr-text');
+      var sp = document.getElementById('ptr-spin');
+      if (txt) txt.textContent = 'Wird aktualisiert…';
+      if (sp) sp.style.animation = 'ptrspin .7s linear infinite';
+      ind.style.height = '46px';
+      // Cache umgehen, damit wirklich die neue Version kommt
+      setTimeout(function () { location.reload(); }, 250);
+    } else {
+      ind.style.height = '0px';
+    }
+  });
+
+  var st = document.createElement('style');
+  st.textContent = '@keyframes ptrspin{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);
+})();
+</script>
+</body>
+</html>

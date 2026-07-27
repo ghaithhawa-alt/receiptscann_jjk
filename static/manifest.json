@@ -1,0 +1,50 @@
+{
+  "name": "RECEIPTscann – Belege & Buchhaltung",
+  "short_name": "RECEIPTscann",
+  "description": "Belege fotografieren, automatisch auslesen und als Excel oder PDF exportieren.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#4934d4",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Beleg scannen",
+      "short_name": "Scannen",
+      "description": "Direkt einen neuen Beleg fotografieren",
+      "url": "/dashboard?aktion=scannen",
+      "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Meine Ordner",
+      "short_name": "Ordner",
+      "description": "Belege nach Ordnern sortiert ansehen",
+      "url": "/dashboard?bereich=ordner",
+      "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

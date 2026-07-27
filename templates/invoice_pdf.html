@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>{{ 'Angebot' if is_offer else 'Rechnung' }} {{ invoice.number }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @media print{.no-print{display:none!important}@page{margin:0;size:A4}body{background:#fff!important}.sheet{box-shadow:none!important;margin:0!important}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',Arial,sans-serif;color:#111111;font-size:14px;line-height:1.55;background:#eeeeee;}
+  .bar{background:#4934d4;padding:13px;display:flex;gap:10px;justify-content:center;}
+  .bar button{padding:10px 22px;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .bar .p{background:#fff;color:#4934d4;}
+  .bar .g{background:rgba(255,255,255,.18);color:#fff;}
+  .sheet{max-width:820px;margin:24px auto;background:#fff;padding:60px 64px 48px;box-shadow:0 8px 30px rgba(15,23,41,.1);min-height:1080px;position:relative;}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:56px;}
+  .brand{display:flex;align-items:center;gap:11px;}
+  .brand .mk{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#1f2430,#3a4150);display:flex;align-items:center;justify-content:center;}
+  .brand .nm{font-size:21px;font-weight:800;letter-spacing:-.3px;}
+  .from{text-align:right;font-size:13px;color:#5c5c5c;line-height:1.7;}
+  .addr{margin-bottom:44px;}
+  .addr .sender{font-size:10.5px;color:#8e8e8e;border-bottom:1px solid #e2e2e2;padding-bottom:4px;margin-bottom:14px;letter-spacing:.2px;}
+  .addr .to strong{font-size:16.5px;font-weight:700;}
+  .addr .to{line-height:1.65;}
+  .meta{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:36px;}
+  .meta .title{font-size:32px;font-weight:800;letter-spacing:-.8px;line-height:1;}
+  .meta .no{color:#111111;font-weight:700;font-size:16.5px;margin-top:6px;font-variant-numeric:tabular-nums;}
+  .paid-stamp{display:inline-block;margin-top:10px;color:#0ea36b;font-weight:700;font-size:15px;border:2px solid #0ea36b;border-radius:8px;padding:4px 12px;}
+  .cancel-stamp{display:inline-block;margin-top:10px;color:#8e8e8e;font-weight:700;font-size:15px;border:2px solid #8e8e8e;border-radius:8px;padding:4px 12px;}
+  .meta .r{text-align:right;font-size:13.5px;color:#5c5c5c;line-height:1.9;}
+  .meta .r b{color:#111111;font-weight:600;}
+  .intro{margin-bottom:26px;color:#333333;}
+  table{width:100%;border-collapse:collapse;margin-bottom:22px;}
+  thead th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#787878;font-weight:600;padding:0 10px 11px;border-bottom:2px solid #111111;}
+  thead th.r{text-align:right;}
+  tbody td{padding:12px 10px;border-bottom:1px solid #efefef;font-variant-numeric:tabular-nums;}
+  tbody td.r{text-align:right;}
+  tbody td.desc{font-weight:500;color:#111111;}
+  tbody td.pos{color:#8e8e8e;width:36px;}
+  .sum-wrap{display:flex;justify-content:flex-end;}
+  .sum{width:360px;}
+  .sum .row{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:8px 10px;font-variant-numeric:tabular-nums;}
+  .sum .row>span:last-child{white-space:nowrap;text-align:right;}
+  .sum .row>span:first-child{white-space:nowrap;}
+  .sum .row.vat{color:#5c5c5c;font-size:13.5px;}
+  .sum .row.grand{border-top:2px solid #111111;margin-top:6px;padding-top:14px;font-size:19px;font-weight:800;letter-spacing:-.3px;}
+  .outro{margin-top:36px;color:#333333;padding:16px 18px;background:#f7f7f7;border-radius:10px;border-left:3px solid #111111;}
+  .foot{position:absolute;left:64px;right:64px;bottom:40px;border-top:1px solid #e2e2e2;padding-top:15px;display:flex;gap:24px;font-size:11.5px;color:#8e8e8e;line-height:1.65;}
+  .foot .fcol{flex:1;}
+  .foot .flabel{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:#b2b2b2;font-weight:700;margin-bottom:4px;}
+  .foot b{color:#5c5c5c;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="bar no-print">
+  <button class="p" onclick="window.print()">Als PDF speichern / drucken</button>
+  <button class="g" onclick="history.back()">Zurück</button>
+</div>
+<div class="sheet">
+  <div class="top">
+    <div class="brand">
+      {% if seller.logo %}
+      <img src="{{ seller.logo }}" alt="Logo" style="max-height:56px;max-width:200px;object-fit:contain">
+      {% else %}
+      <div class="mk"><svg viewBox="0 0 22 22" fill="none" style="width:22px;height:22px"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+      <div class="nm">{{ seller.name or 'Mein Unternehmen' }}</div>
+      {% endif %}
+    </div>
+    <div class="from">
+      {% if seller.logo and seller.name %}<strong>{{ seller.name }}</strong><br>{% endif %}
+      {% if seller.street %}{{ seller.street }}<br>{% endif %}
+      {% if seller.zip or seller.city %}{{ seller.zip }} {{ seller.city }}{% endif %}
+    </div>
+  </div>
+
+  <div class="addr">
+    <div class="sender">{{ seller.name }}{% if seller.street %} · {{ seller.street }}{% endif %}{% if seller.city %} · {{ seller.zip }} {{ seller.city }}{% endif %}</div>
+    <div class="to">
+      <strong>{{ invoice.customer.name }}</strong><br>
+      {% if invoice.customer.contact %}{{ invoice.customer.contact }}<br>{% endif %}
+      {% if invoice.customer.street %}{{ invoice.customer.street }}<br>{% endif %}
+      {{ invoice.customer.zip }} {{ invoice.customer.city }}
+    </div>
+  </div>
+
+  <div class="meta">
+    <div>
+      <div class="title">{{ 'Angebot' if is_offer else 'Rechnung' }}</div>
+      <div class="no">{{ invoice.number }}</div>
+      {% if not is_offer and invoice.status == 'bezahlt' %}<div class="paid-stamp">● Bezahlt</div>{% endif %}
+      {% if not is_offer and invoice.status == 'storniert' %}<div class="cancel-stamp">Storniert</div>{% endif %}
+    </div>
+    <div class="r">
+      <div><b>Datum:</b> {{ invoice.date }}</div>
+      {% if not is_offer and invoice.status != 'bezahlt' %}<div><b>Fällig bis:</b> {{ invoice.due_date }}</div>{% endif %}
+      {% if invoice.customer.tax_id %}<div><b>USt-IdNr.:</b> {{ invoice.customer.tax_id }}</div>{% endif %}
+    </div>
+  </div>
+
+  {% if invoice.intro %}<div class="intro">{{ invoice.intro }}</div>{% endif %}
+
+  <table>
+    <thead><tr><th class="pos">Pos</th><th>Beschreibung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">MwSt</th><th class="r">Gesamt</th></tr></thead>
+    <tbody>
+      {% for it in invoice['items'] %}
+      <tr>
+        <td class="pos">{{ loop.index }}</td>
+        <td class="desc">{{ it.name }}</td>
+        <td class="r">{{ it.qty }} {{ it.unit or '' }}</td>
+        <td class="r">{{ it.price|eur }} €</td>
+        <td class="r">{{ it.vat|int }} %</td>
+        <td class="r">{{ ((it.qty|float)*(it.price|float))|eur }} €</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sum-wrap"><div class="sum">
+    <div class="row"><span>Zwischensumme netto</span><span>{{ invoice.totals.net|eur }} €</span></div>
+    {% for satz, betrag in invoice.totals.vat_groups.items() %}
+    <div class="row vat"><span>zzgl. {{ satz|float|int }} % MwSt.</span><span>{{ betrag|eur }} €</span></div>
+    {% endfor %}
+    <div class="row grand"><span>{{ 'Angebotssumme' if is_offer else 'Rechnungsbetrag' }}</span><span>{{ invoice.totals.gross|eur }} €</span></div>
+  </div></div>
+
+  {% if is_offer %}
+  <div class="outro">Dieses Angebot ist 30 Tage gültig. Wir freuen uns auf Ihre Rückmeldung und stehen für Fragen gerne zur Verfügung.</div>
+  {% elif invoice.status == 'bezahlt' %}
+  <div class="outro" style="border-left-color:#0ea36b;background:#e5f6ef">Diese Rechnung ist vollständig beglichen. Vielen Dank für Ihr Vertrauen und die pünktliche Zahlung.</div>
+  {% elif invoice.status == 'storniert' %}
+  <div class="outro" style="border-left-color:#8e8e8e;background:#efefef">Diese Rechnung wurde storniert und ist nicht mehr zahlungswirksam.</div>
+  {% else %}
+  <div class="outro">Bitte überweisen Sie den Rechnungsbetrag bis zum {{ invoice.due_date }} unter Angabe der Rechnungsnummer {{ invoice.number }}. Vielen Dank für Ihr Vertrauen.</div>
+  {% endif %}
+
+  <div class="foot">
+    {% if seller.phone or seller.email %}
+    <div class="fcol">
+      <div class="flabel">Kontakt</div>
+      {% if seller.phone %}Tel: {{ seller.phone }}<br>{% endif %}
+      {% if seller.email %}{{ seller.email }}{% endif %}
+    </div>
+    {% endif %}
+    {% if seller.tax_id or seller.tax_number %}
+    <div class="fcol">
+      <div class="flabel">Steuer</div>
+      {% if seller.tax_id %}USt-IdNr.: {{ seller.tax_id }}<br>{% endif %}
+      {% if seller.tax_number %}Steuer-Nr.: {{ seller.tax_number }}{% endif %}
+    </div>
+    {% endif %}
+    {% if seller.iban or seller.bank %}
+    <div class="fcol">
+      <div class="flabel">Bankverbindung</div>
+      {% if seller.bank %}{{ seller.bank }}<br>{% endif %}
+      {% if seller.iban %}IBAN: {{ seller.iban }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div style="position:absolute;left:64px;right:64px;bottom:22px;text-align:center;font-size:10px;color:#b2b2b2">
+    Erstellt mit RECEIPTscann · receiptscann.com
+  </div>
+</div>
+</body>
+</html>

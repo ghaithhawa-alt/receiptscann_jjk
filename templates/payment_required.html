@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahlung erforderlich – RECEIPTscann</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body class="auth-body">
+<a href="/logout" class="back-link">&#8592; Abmelden</a>
+<div class="auth-container">
+  <div class="auth-card" style="text-align:center">
+    <div class="auth-logo"><div class="logo" style="justify-content:center"><div class="logo-icon"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.8"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>RECEIPTscann</div></div>
+
+    <div style="width:64px;height:64px;background:#fef3c7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px">
+      <svg viewBox="0 0 24 24" fill="none" style="width:32px;height:32px"><path d="M12 8v5" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.2" fill="#f59e0b"/><path d="M12 3l9 16H3l9-16z" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/></svg>
+    </div>
+
+    {% if abo_beendet %}
+    <h2 style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;margin-bottom:10px">Ihr Abo ist beendet</h2>
+    <p style="font-size:14px;color:#64748b;line-height:1.6;margin-bottom:8px">
+      Hallo {{ user.name }}, Ihr Zugang ist aktuell nicht aktiv. Ihre Daten sind gespeichert –
+      wählen Sie einfach einen Plan, um wieder loszulegen.
+    </p>
+    {% else %}
+    <h2 style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;margin-bottom:10px">Nur noch ein Schritt</h2>
+    <p style="font-size:14px;color:#64748b;line-height:1.6;margin-bottom:8px">
+      Hallo {{ user.name }}, Ihr Konto wurde erstellt. Wählen Sie Ihren Plan, um RECEIPTscann zu nutzen.
+    </p>
+    {% endif %}
+
+    <!-- Plan-Auswahl -->
+    <div class="pr-plans" style="margin:20px 0 8px">
+      {% for p in plaene %}
+      <label class="pr-plan{% if p.id == user.plan %} pr-plan-sel{% endif %}" data-plan="{{ p.id }}" onclick="waehlePlan('{{ p.id }}')">
+        <div class="pr-plan-top">
+          <span class="pr-plan-name">{{ p.name }}{% if p.beliebt %} <span class="pr-badge">Beliebt</span>{% endif %}</span>
+          <span class="pr-plan-price">{{ '%.2f'|format(p.preis) }} €<span class="pr-plan-mo">/Monat</span></span>
+        </div>
+        <div class="pr-plan-limit">{{ p.limit }}</div>
+      </label>
+      {% endfor %}
+    </div>
+
+    <button class="btn-primary btn-full" onclick="payNow()" id="pay-btn" style="margin-top:14px">Weiter zur Zahlung</button>
+
+    <button class="btn-outline btn-full" onclick="recheckPay()" id="recheck-btn" style="margin-top:12px">Ich habe bereits bezahlt – erneut prüfen</button>
+    <div id="pay-error" class="form-error" style="display:none;margin-top:14px"></div>
+    <div id="recheck-msg" style="display:none;margin-top:14px;font-size:13.5px;color:#64748b;line-height:1.55"></div>
+
+    <div class="auth-support" style="margin-top:20px">
+      Fragen? <a href="mailto:receiptscann@gmail.com">receiptscann@gmail.com</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// Sobald die Seite lädt: EINMAL automatisch bei Stripe prüfen, ob bezahlt wurde.
+// Wenn ja -> sofort ins Dashboard, ohne dass der Kunde etwas klicken muss.
+window.addEventListener('DOMContentLoaded', function () {
+  var msg = document.getElementById('recheck-msg');
+  if (msg) { msg.textContent = 'Wir prüfen gerade Ihre Zahlung...'; msg.style.display = 'block'; }
+  fetch('/api/recheck-payment', {method:'POST'})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data && data.success && data.active) {
+        if (msg) { msg.textContent = 'Zahlung bestätigt ✓ Sie werden weitergeleitet...'; msg.style.color = '#065f46'; }
+        setTimeout(function(){ window.location.href = '/dashboard'; }, 900);
+      } else {
+        if (msg) msg.style.display = 'none';
+      }
+    })
+    .catch(function(){ if (msg) msg.style.display = 'none'; });
+});
+
+async function recheckPay() {
+  var btn = document.getElementById('recheck-btn');
+  var msg = document.getElementById('recheck-msg');
+  msg.style.display = 'none';
+  btn.textContent = 'Wird geprüft...';
+  btn.disabled = true;
+  try {
+    var res  = await fetch('/api/recheck-payment', {method:'POST'});
+    var data = await res.json();
+    if (data.success && data.active) {
+      btn.textContent = 'Zahlung bestätigt ✓';
+      msg.textContent = 'Ihr Abo ist aktiv. Sie werden weitergeleitet...';
+      msg.style.color = '#065f46';
+      msg.style.display = 'block';
+      setTimeout(function(){ window.location.href = '/dashboard'; }, 1200);
+    } else {
+      msg.textContent = data.message || 'Noch keine abgeschlossene Zahlung gefunden. Bitte 1–2 Minuten warten und erneut prüfen.';
+      msg.style.color = '#64748b';
+      msg.style.display = 'block';
+      btn.textContent = 'Ich habe bereits bezahlt – erneut prüfen';
+      btn.disabled = false;
+    }
+  } catch(e) {
+    msg.textContent = 'Prüfung fehlgeschlagen. Bitte später erneut versuchen.';
+    msg.style.color = '#64748b';
+    msg.style.display = 'block';
+    btn.textContent = 'Ich habe bereits bezahlt – erneut prüfen';
+    btn.disabled = false;
+  }
+}
+
+var gewaehlterPlan = '{{ user.plan or "pro" }}';
+function waehlePlan(p) {
+  gewaehlterPlan = p;
+  document.querySelectorAll('.pr-plan').forEach(function(el){
+    el.classList.toggle('pr-plan-sel', el.getAttribute('data-plan') === p);
+  });
+}
+
+async function payNow() {
+  var btn = document.getElementById('pay-btn');
+  var err = document.getElementById('pay-error');
+  err.style.display = 'none';
+  btn.textContent = 'Weiterleitung...';
+  btn.disabled = true;
+  try {
+    var res  = await fetch('/api/create-checkout', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({plan:gewaehlterPlan, billing:'monthly', email:'{{ session["user"] }}'})});
+    var data = await res.json();
+    if (data.url) { window.location.href = data.url; }
+    else { err.textContent = 'Fehler: ' + (data.error || 'Stripe nicht konfiguriert'); err.style.display = 'block'; btn.textContent = 'Weiter zur Zahlung'; btn.disabled = false; }
+  } catch(e) {
+    err.textContent = 'Netzwerkfehler.'; err.style.display = 'block';
+    btn.textContent = 'Weiter zur Zahlung'; btn.disabled = false;
+  }
+}
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

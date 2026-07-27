@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% if page == 'impressum' %}Impressum{% else %}Datenschutzerklärung{% endif %} · RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',system-ui,sans-serif;background:#f3f4f7;color:#1a1d26;line-height:1.65;font-size:15px;}
+  .wrap{max-width:760px;margin:0 auto;padding:30px 22px 80px;}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;color:#4934d4;font-size:17px;text-decoration:none;}
+  .brand .mk{width:30px;height:30px;background:#4934d4;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+  .back{font-size:13px;color:#64748b;text-decoration:none;padding:8px 13px;border:1px solid #e4e6ec;border-radius:8px;background:#fff;}
+  .card{background:#fff;border:1px solid #e4e6ec;border-radius:14px;padding:32px 30px;}
+  h1{font-size:25px;margin-bottom:6px;letter-spacing:-.02em;}
+  .updated{font-size:12.5px;color:#94a3b8;margin-bottom:24px;}
+  h2{font-size:16px;margin:26px 0 8px;letter-spacing:-.01em;}
+  h3{font-size:14px;margin:16px 0 5px;}
+  p, li{color:#414855;margin-bottom:9px;}
+  ul{padding-left:20px;margin-bottom:10px;}
+  .fill{background:#fff8e6;border:1px dashed #e5c158;border-radius:7px;padding:2px 8px;font-size:13px;color:#9a7318;font-weight:600;}
+  .note{background:#eef0fb;border-radius:9px;padding:13px 16px;font-size:13px;color:#4a4570;margin:14px 0;}
+  a{color:#4934d4;}
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/" class="brand"><span class="mk"><svg viewBox="0 0 22 22" fill="none" style="width:18px;height:18px"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></span>RECEIPTscann</a>
+    <a href="/" class="back">‹ Zur Startseite</a>
+  </div>
+
+  <div class="card">
+  {% if page == 'impressum' %}
+    <h1>Impressum</h1>
+    <p class="updated">Angaben gemäß § 5 DDG (Digitale-Dienste-Gesetz)</p>
+
+    <div class="note">Die mit <span class="fill">[ausfüllen]</span> markierten Felder müssen Sie mit Ihren echten Daten ergänzen. Ein unvollständiges Impressum ist in Deutschland abmahnbar.</div>
+
+    <h2>Anbieter</h2>
+    <p>
+      <span class="fill">[Vor- und Nachname / Firmenname]</span><br>
+      <span class="fill">[Straße und Hausnummer]</span><br>
+      <span class="fill">[PLZ und Ort]</span><br>
+      <span class="fill">[Land]</span>
+    </p>
+
+    <h2>Kontakt</h2>
+    <p>
+      Telefon: <span class="fill">[Telefonnummer]</span><br>
+      E-Mail: <span class="fill">[E-Mail-Adresse]</span>
+    </p>
+
+    <h2>Umsatzsteuer-ID</h2>
+    <p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG:<br>
+    <span class="fill">[falls vorhanden – sonst diesen Abschnitt entfernen]</span></p>
+
+    <h2>Bei Unternehmen zusätzlich</h2>
+    <p>
+      Rechtsform: <span class="fill">[z.B. Einzelunternehmen / GmbH]</span><br>
+      Vertreten durch: <span class="fill">[Geschäftsführer/in]</span><br>
+      Registergericht &amp; Nummer: <span class="fill">[falls im Handelsregister]</span>
+    </p>
+
+    <h2>Verantwortlich für den Inhalt</h2>
+    <p><span class="fill">[Name]</span>, Anschrift wie oben.</p>
+
+  {% else %}
+    <h1>Datenschutzerklärung</h1>
+    <p class="updated">Zuletzt aktualisiert: bei Veröffentlichung anpassen</p>
+
+    <div class="note">Dies ist ein <strong>Grundgerüst</strong>, das die Besonderheiten dieser App (KI-Verarbeitung, IP-Speicherung) bereits berücksichtigt. Die <span class="fill">[ausfüllen]</span>-Felder müssen Sie ergänzen. Für die rechtssichere Endfassung – besonders den Auftragsverarbeitungsvertrag – lassen Sie die Erklärung von einem Anwalt oder Dienst wie eRecht24 prüfen.</div>
+
+    <h2>1. Verantwortlicher</h2>
+    <p>
+      <span class="fill">[Name / Firma]</span><br>
+      <span class="fill">[Anschrift]</span><br>
+      E-Mail: <span class="fill">[E-Mail]</span>
+    </p>
+
+    <h2>2. Welche Daten wir verarbeiten</h2>
+    <ul>
+      <li><strong>Kontodaten:</strong> Name, E-Mail-Adresse, Passwort (verschlüsselt gespeichert).</li>
+      <li><strong>Beleg- und Rechnungsdaten:</strong> die von Ihnen hochgeladenen Belege, Rechnungen, Kunden- und Finanzdaten.</li>
+      <li><strong>Nutzungsdaten:</strong> Login-Zeitpunkt und IP-Adresse (siehe Punkt 5).</li>
+      <li><strong>Zahlungsdaten:</strong> werden ausschließlich von unserem Zahlungsdienstleister verarbeitet, nicht von uns gespeichert.</li>
+    </ul>
+
+    <h2>3. Zwecke und Rechtsgrundlagen</h2>
+    <p>Wir verarbeiten Ihre Daten zur Bereitstellung des Dienstes (Art. 6 Abs. 1 lit. b DSGVO – Vertragserfüllung) sowie zur Abwehr von Missbrauch und zur Gewährleistung der Sicherheit (Art. 6 Abs. 1 lit. f DSGVO – berechtigtes Interesse).</p>
+
+    <h2>4. Verarbeitung der Belege durch KI</h2>
+    <p><strong>Wichtiger Hinweis:</strong> Zum automatischen Auslesen werden Ihre hochgeladenen Belege an unseren KI-Dienstleister <strong>Anthropic</strong> übermittelt. Dabei kann eine Übermittlung in die USA erfolgen. Wir haben mit dem Anbieter die datenschutzrechtlich erforderlichen Vereinbarungen geschlossen bzw. schließen diese ab (<span class="fill">[Stand des Auftragsverarbeitungsvertrags ergänzen]</span>).</p>
+    <p>Achten Sie darauf, nur die für die Buchhaltung nötigen Belege hochzuladen.</p>
+
+    <h2>5. IP-Adresse und Standort (Sicherheit)</h2>
+    <p>Bei jedem Login speichern wir Ihre IP-Adresse und den Zeitpunkt. Aus der IP wird ein ungefährer Standort (Land, Stadt) ermittelt. Diese Daten dienen <strong>ausschließlich</strong> der Abwehr von Missbrauch, Betrug und unbefugtem Zugriff sowie der Sicherheit des Dienstes (Art. 6 Abs. 1 lit. f DSGVO – berechtigtes Interesse). Für die Standortermittlung nutzen wir den Dienst <strong>ip-api.com</strong>.</p>
+    <p>Bei Sperrung eines Kontos wegen Missbrauchs kann die zugehörige IP-Adresse vorübergehend blockiert werden. Diese Sicherheitsdaten sind ausschließlich für den Betreiber einsehbar.</p>
+    <p><strong>Weitergabe an Behörden:</strong> Eine Weitergabe der IP-Adresse erfolgt nicht, außer wir sind gesetzlich dazu verpflichtet oder werden von einer zuständigen deutschen Behörde (z.&nbsp;B. Polizei oder Staatsanwaltschaft) im Rahmen eines Ermittlungsverfahrens rechtmäßig dazu aufgefordert. Die IP-Adresse allein lässt keinen Rückschluss auf Ihre Identität zu; diese kann nur Ihr Internetanbieter auf richterliche Anordnung herstellen.</p>
+
+    <h2>6. Auftragsverarbeiter</h2>
+    <p>Wir setzen sorgfältig ausgewählte Dienstleister ein:</p>
+    <ul>
+      <li><strong>Anthropic</strong> – KI-Auslesen der Belege</li>
+      <li><strong>Railway</strong> – Server und Datenbank (Hosting)</li>
+      <li><strong>Stripe</strong> – Zahlungsabwicklung</li>
+      <li><strong>ip-api.com</strong> – ungefährer Standort zur Sicherheit</li>
+      <li><span class="fill">[E-Mail-Versanddienst, z.B. Resend – ergänzen]</span></li>
+    </ul>
+
+    <h2>7. Speicherdauer</h2>
+    <p>Ihre Daten werden gespeichert, solange Ihr Konto besteht. Nach Löschung des Kontos werden die Daten entfernt, soweit keine gesetzlichen Aufbewahrungsfristen entgegenstehen.</p>
+
+    <h2>8. Ihre Rechte</h2>
+    <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren. Zur Ausübung Ihrer Rechte wenden Sie sich an: <span class="fill">[E-Mail]</span>.</p>
+
+    <h2>9. Datensicherheit</h2>
+    <p>Die Übertragung erfolgt verschlüsselt über HTTPS/TLS. Passwörter werden nicht im Klartext gespeichert. Der Zugang zum System ist durch einen Login-Code per E-Mail zusätzlich abgesichert.</p>
+  {% endif %}
+  </div>
+</div>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

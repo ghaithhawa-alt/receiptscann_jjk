@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanzen – RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">
+      <div class="brand-mark"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+      <span class="brand-name">RECEIPTscann</span>
+    </div>
+    <nav class="side-nav">
+      <div class="nav-label">Übersicht</div>
+      {% if features is not defined or features.belege %}<button class="nav-item" onclick="window.location.href='/dashboard'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>Belege scannen</button>{% endif %}
+      {% if features is not defined or features.rechnungen %}<button class="nav-item" onclick="window.location.href='/rechnungen'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2h9l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>Rechnungen &amp; Kunden</button>{% endif %}
+      <button class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Finanzen</button>
+      <div class="nav-label">Konto</div>
+      <button class="nav-item danger" onclick="window.location.href='/logout'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 16l4-4-4-4M14 12H3"/></svg>Abmelden</button>
+    </nav>
+    <div class="side-foot">
+      <div class="plan-chip"><div class="av" id="ua">?</div><div><div class="nm">{{ user.name }}</div><div class="pl">{{ user.plan|capitalize }}-Plan</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1>Finanzen</h1>
+      <div class="top-actions">
+        <button class="btn btn-primary btn-sm" onclick="openFinance()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Neue Buchung</button>
+      </div>
+    </header>
+    <div class="wrap">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-pad" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div><label style="display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px">Zeitraum</label>
+            <select id="p-period" onchange="onPeriodChange()" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;min-width:130px">
+              <option value="all">Alle</option>
+              <option value="week">Woche</option>
+              <option value="month">Monat</option>
+              <option value="year">Jahr</option>
+            </select></div>
+          <div id="p-year-wrap" style="display:none"><label style="display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px">Jahr</label>
+            <select id="p-year" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px"></select></div>
+          <div id="p-month-wrap" style="display:none"><label style="display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px">Monat</label>
+            <select id="p-month" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px">
+              <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option><option value="4">April</option>
+              <option value="5">Mai</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">August</option>
+              <option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
+            </select></div>
+          <div id="p-week-wrap" style="display:none"><label style="display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px">Kalenderwoche</label>
+            <input id="p-week" type="week" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px"></div>
+          <button class="btn btn-primary" onclick="loadFinance()" style="height:38px">Anzeigen</button>
+          <span id="p-info" style="font-size:12.5px;color:var(--ink-3);margin-left:4px"></span>
+        </div>
+      </div>
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="lab"><span class="ic ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span>Einnahmen</div><div class="val num" id="f-in">0,00 €</div></div>
+        <div class="kpi"><div class="lab"><span class="ic ic-ink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/></svg></span>Ausgaben</div><div class="val num" id="f-out">0,00 €</div></div>
+        <div class="kpi"><div class="lab"><span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>Bargeld</div><div class="val num" id="f-cash">0,00 €</div></div>
+        <div class="kpi"><div class="lab"><span class="ic ic-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>Bank</div><div class="val num" id="f-bank">0,00 €</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Steuer-Rücklage (Planung)</h2></div>
+        <div class="card-pad">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <label style="font-size:13.5px;color:var(--ink-2);font-weight:500">Ich lege zurück:</label>
+            <input id="f-rate" type="number" min="0" max="100" value="30" style="width:80px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;text-align:right" onchange="saveTaxRate()">
+            <span style="font-weight:600">%</span>
+            <span style="font-size:12.5px;color:var(--ink-3)">vom Netto-Gewinn für Steuern</span>
+          </div>
+          <div class="g3" style="gap:14px">
+            <div style="padding:14px 16px;background:var(--line-soft);border-radius:10px"><div style="font-size:12px;color:var(--ink-2);margin-bottom:5px">Netto-Gewinn</div><div class="num" id="f-net" style="font-size:19px;font-weight:800">0,00 €</div></div>
+            <div style="padding:14px 16px;background:var(--brand-soft);border-radius:10px"><div style="font-size:12px;color:var(--brand-ink);margin-bottom:5px">Steuer-Rücklage</div><div class="num" id="f-reserve" style="font-size:19px;font-weight:800;color:var(--brand-ink)">0,00 €</div></div>
+            <div style="padding:14px 16px;background:var(--green-soft);border-radius:10px"><div style="font-size:12px;color:var(--green);margin-bottom:5px">Verbleibt dir</div><div class="num" id="f-after" style="font-size:19px;font-weight:800;color:var(--green)">0,00 €</div></div>
+          </div>
+          <p style="font-size:11.5px;color:var(--ink-3);margin-top:14px;line-height:1.5">Diese Rücklage ist eine persönliche Schätzung zur Planung – keine offizielle Steuerberechnung. Die tatsächliche Steuer ermittelt dein Finanzamt oder Steuerberater.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Buchungen</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="exportFinance('excel')">Excel</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportFinance('pdf')">PDF</button>
+          </div>
+        </div>
+        <table class="tbl"><thead><tr><th>Datum</th><th>Beschreibung</th><th>Kategorie</th><th>Weg</th><th class="r">Betrag</th><th class="r">Aktion</th></tr></thead><tbody id="finance-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FINANCE ENTRY SHEET -->
+<div class="overlay" id="m-finance"><div class="sheet"><div class="sheet-head"><h3>Neue Buchung</h3><p>Einnahme oder Ausgabe manuell erfassen</p></div>
+  <div class="sheet-body">
+    <div class="field"><label>Beschreibung</label><input id="fe-desc" placeholder="z.B. Barverkauf, Tankquittung, Miete"></div>
+    <div class="g2">
+      <div class="field"><label>Betrag (€)</label><input id="fe-amount" type="number" step="0.01" value="0"></div>
+      <div class="field"><label>Datum</label><input id="fe-date" type="text" placeholder="TT.MM.JJJJ"></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label>Art</label><select id="fe-type"><option value="einnahme">Einnahme (Geld kommt rein)</option><option value="ausgabe">Ausgabe (Geld geht raus)</option></select></div>
+      <div class="field"><label>Zahlungsweg</label><select id="fe-method"><option value="bank">Bank</option><option value="bargeld">Bargeld</option></select></div>
+    </div>
+    <div class="field"><label>Kategorie</label><input id="fe-category" placeholder="z.B. Umsatz, Material, Miete, Privat"></div>
+    <div class="err" id="fe-error"></div>
+  </div>
+  <div class="sheet-foot"><button class="btn btn-ghost" onclick="closeM('m-finance')">Abbrechen</button><button class="btn btn-primary" onclick="saveFinance()">Buchung speichern</button></div>
+</div></div>
+
+<script>
+function eur(n){return (n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+function emptyRow(cols,icon,title,sub){return '<tr><td colspan="'+cols+'"><div class="empty">'+icon+'<p>'+title+'</p><span>'+sub+'</span></div></td></tr>';}
+
+window.onload=function(){
+  var n='{{ user.name }}';document.getElementById('ua').textContent=n?n.split(' ').map(function(w){return w[0]}).join('').toUpperCase().slice(0,2):'?';
+  // Jahr-Auswahl füllen (aktuelles Jahr + 4 zurück)
+  var ynow=new Date().getFullYear(), ysel=document.getElementById('p-year');
+  for(var y=ynow;y>=ynow-4;y--){ var o=document.createElement('option'); o.value=y; o.textContent=y; ysel.appendChild(o); }
+  document.getElementById('p-month').value=new Date().getMonth()+1;
+  loadFinance();
+  document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('open');});});
+};
+
+function onPeriodChange(){
+  var p=document.getElementById('p-period').value;
+  document.getElementById('p-year-wrap').style.display=(p==='month'||p==='year')?'block':'none';
+  document.getElementById('p-month-wrap').style.display=(p==='month')?'block':'none';
+  document.getElementById('p-week-wrap').style.display=(p==='week')?'block':'none';
+}
+
+function periodQuery(){
+  var p=document.getElementById('p-period').value;
+  var q='?period='+p;
+  if(p==='month'){ q+='&year='+document.getElementById('p-year').value+'&month='+document.getElementById('p-month').value; }
+  else if(p==='year'){ q+='&year='+document.getElementById('p-year').value; }
+  else if(p==='week'){ var w=document.getElementById('p-week').value; q+='&week='+encodeURIComponent(w); }
+  return q;
+}
+function periodLabel(){
+  var p=document.getElementById('p-period').value;
+  var months=['','Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  if(p==='all') return 'Alle Buchungen';
+  if(p==='year') return 'Jahr '+document.getElementById('p-year').value;
+  if(p==='month') return months[+document.getElementById('p-month').value]+' '+document.getElementById('p-year').value;
+  if(p==='week'){ var w=document.getElementById('p-week').value; return w?('Woche '+w):'Woche'; }
+  return '';
+}
+
+var financeEntries=[];
+async function loadFinance(){
+  var d=await (await fetch('/api/finance')).json();
+  document.getElementById('f-rate').value=d.tax_rate!=null?d.tax_rate:30;
+  // Zusammenfassung + gefilterte Buchungen für gewählten Zeitraum
+  var s=await (await fetch('/api/finance/summary'+periodQuery())).json();
+  financeEntries=s.filtered_entries||[];
+  renderFinance();
+  document.getElementById('f-in').textContent=eur(s.total_in);
+  document.getElementById('f-out').textContent=eur(s.total_out);
+  document.getElementById('f-cash').textContent=eur(s.cash_balance);
+  document.getElementById('f-bank').textContent=eur(s.bank_balance);
+  document.getElementById('f-net').textContent=eur(s.net_income);
+  document.getElementById('f-reserve').textContent=eur(s.tax_reserve);
+  document.getElementById('f-after').textContent=eur(s.after_tax);
+  document.getElementById('p-info').textContent=periodLabel()+' · '+(s.count||0)+' Buchungen';
+}
+function renderFinance(){
+  var b=document.getElementById('finance-body');
+  if(!financeEntries.length){b.innerHTML=emptyRow(6,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>','Noch keine Buchungen','Erfassen Sie Einnahmen und Ausgaben, um Ihr Einkommen im Blick zu behalten.');return;}
+  b.innerHTML=financeEntries.slice().reverse().map(function(e){
+    var cls=e.type==='einnahme'?'style="color:#0ea36b;font-weight:600"':'style="color:#d64253;font-weight:600"';
+    var sign=e.type==='einnahme'?'+':'−';
+    var weg=e.method==='bargeld'?'Bargeld':'Bank';
+    return '<tr><td class="muted mono">'+e.date+'</td><td class="primary">'+esc(e.desc)+'</td><td class="muted">'+esc(e.category)+'</td><td class="muted">'+weg+'</td>'
+      +'<td class="r num" '+cls+'>'+sign+' '+eur(e.amount)+'</td>'
+      +'<td><div class="row-actions"><button class="act act-danger" onclick="delFinance('+e.id+')">Löschen</button></div></td></tr>';
+  }).join('');
+}
+function openFinance(){
+  document.getElementById('fe-desc').value='';document.getElementById('fe-amount').value='0';
+  document.getElementById('fe-date').value=new Date().toLocaleDateString('de-DE');
+  document.getElementById('fe-type').value='einnahme';document.getElementById('fe-method').value='bank';
+  document.getElementById('fe-category').value='';document.getElementById('fe-error').style.display='none';
+  document.getElementById('m-finance').classList.add('open');
+}
+async function saveFinance(){
+  var err=document.getElementById('fe-error');err.style.display='none';
+  var body={desc:document.getElementById('fe-desc').value,amount:document.getElementById('fe-amount').value,
+    date:document.getElementById('fe-date').value,type:document.getElementById('fe-type').value,
+    method:document.getElementById('fe-method').value,category:document.getElementById('fe-category').value};
+  if(!body.desc){err.textContent='Bitte eine Beschreibung eingeben.';err.style.display='block';return;}
+  if(!(parseFloat(body.amount)>0)){err.textContent='Bitte einen Betrag größer als 0 eingeben.';err.style.display='block';return;}
+  var r=await (await fetch('/api/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.success){closeM('m-finance');loadFinance();}else{err.textContent=r.error||'Fehler';err.style.display='block';}
+}
+async function delFinance(id){if(!await uiConfirm('Buchung löschen?'))return;await fetch('/api/finance/'+id,{method:'DELETE'});loadFinance();}
+function exportFinance(kind){
+  var url='/api/finance/export/'+kind+periodQuery();
+  if(kind==='pdf') window.open(url,'_blank'); else window.location.href=url;
+}
+async function saveTaxRate(){
+  var rate=document.getElementById('f-rate').value;
+  await fetch('/api/finance/tax-rate',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({tax_rate:rate})});
+  loadFinance();
+}
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

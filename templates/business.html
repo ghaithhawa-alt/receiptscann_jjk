@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buchhaltung – RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="side-brand">
+      <div class="brand-mark"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.9"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+      <span class="brand-name">RECEIPTscann</span>
+    </div>
+    <nav class="side-nav">
+      <div class="nav-label">Buchhaltung</div>
+      <button class="nav-item active" id="nb-dashboard" onclick="go('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>Übersicht</button>
+      <button class="nav-item" id="nb-invoices" onclick="go('invoices')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2h9l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>Rechnungen</button>
+      <button class="nav-item" id="nb-offers" onclick="go('offers')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v12l-8-4-8 4V4z"/></svg>Angebote</button>
+      <button class="nav-item" id="nb-customers" onclick="go('customers')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 6.5a2.8 2.8 0 010 5.5M21 20c0-2.6-1.4-4.6-3.5-5.6"/></svg>Kunden</button>
+      <button class="nav-item" id="nb-articles" onclick="go('articles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>Artikel</button>
+      <div class="nav-label">Belege</div>
+      {% if features is not defined or features.finanzen %}<button class="nav-item" onclick="window.location.href='/finanzen'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Finanzen</button>{% endif %}
+      {% if features is not defined or features.belege %}<button class="nav-item" onclick="window.location.href='/dashboard'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>Belege scannen</button>{% endif %}
+      <div class="nav-label">Konto</div>
+      <button class="nav-item danger" onclick="window.location.href='/logout'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 16l4-4-4-4M14 12H3"/></svg>Abmelden</button>
+    </nav>
+    <div class="side-foot">
+      <div class="plan-chip"><div class="av" id="ua">?</div><div><div class="nm">{{ user.name }}</div><div class="pl">{{ user.plan|capitalize }}-Plan</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1 id="page-title">Übersicht</h1>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <div class="wrap">
+
+      <!-- DASHBOARD -->
+      <section id="s-dashboard">
+        <div class="kpis">
+          <div class="kpi"><div class="lab"><span class="ic ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span>Einnahmen (bezahlt)</div><div class="val num" id="r-income">0,00 €</div></div>
+          <div class="kpi"><div class="lab"><span class="ic ic-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>Offene Rechnungen</div><div class="val num" id="r-open">0,00 €</div></div>
+          <div class="kpi"><div class="lab"><span class="ic ic-ink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h11l3 3v15l-3-2-3 2-3-2-3 2V3z"/></svg></span>Ausgaben (Belege)</div><div class="val num" id="r-exp">0,00 €</div></div>
+          <div class="kpi"><div class="lab"><span class="ic ic-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V9M9 19V5M14 19v-7M19 19v-11"/></svg></span>Gewinn</div><div class="val num" id="r-profit">0,00 €</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Schnellstart</h2></div>
+          <div class="card-pad" style="display:flex;gap:11px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openDoc('invoice')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Neue Rechnung</button>
+            <button class="btn btn-ghost" onclick="openDoc('offer')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Neues Angebot</button>
+            <button class="btn btn-ghost" onclick="openCustomer()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>Neuer Kunde</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVOICES -->
+      <section id="s-invoices" style="display:none">
+        <div class="card">
+          <table class="tbl"><thead><tr><th>Nummer</th><th>Kunde</th><th>Datum</th><th class="r">Betrag</th><th>Status</th><th class="r">Aktionen</th></tr></thead><tbody id="invoices-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- OFFERS -->
+      <section id="s-offers" style="display:none">
+        <div class="card">
+          <table class="tbl"><thead><tr><th>Nummer</th><th>Kunde</th><th>Datum</th><th class="r">Betrag</th><th>Status</th><th class="r">Aktionen</th></tr></thead><tbody id="offers-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="s-customers" style="display:none">
+        <div class="card">
+          <table class="tbl"><thead><tr><th>Name / Firma</th><th>Ansprechpartner</th><th>Ort</th><th>E-Mail</th><th class="r">Aktionen</th></tr></thead><tbody id="customers-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- ARTICLES -->
+      <section id="s-articles" style="display:none">
+        <div class="card">
+          <table class="tbl"><thead><tr><th>Bezeichnung</th><th class="r">Preis (netto)</th><th>Einheit</th><th class="r">MwSt</th><th class="r">Aktionen</th></tr></thead><tbody id="articles-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- COMPANY / FIRMENDATEN – jetzt unter "Mein Konto" -->
+      <section id="s-company" style="display:none">
+        <div class="card">
+          <div class="card-pad" style="text-align:center;padding:40px 24px">
+            <p style="font-size:14px;color:var(--ink-2);margin-bottom:16px">Ihre Firmendaten finden Sie jetzt unter <strong>„Mein Konto"</strong>.</p>
+            <a href="/dashboard" class="btn btn-primary" style="text-decoration:none">Zu „Mein Konto"</a>
+          </div>
+        </div>
+      </section>
+
+
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER SHEET -->
+<div class="overlay" id="m-customer"><div class="sheet"><div class="sheet-head"><h3 id="cust-title">Neuer Kunde</h3><p>Kontaktdaten für Rechnungen und Angebote</p></div>
+  <div class="sheet-body">
+    <div class="field"><label>Name / Firma</label><input id="c-name" placeholder="Muster GmbH"></div>
+    <div class="g2"><div class="field"><label>Ansprechpartner</label><input id="c-contact" placeholder="Max Mustermann"></div><div class="field"><label>E-Mail</label><input id="c-email" placeholder="kontakt@firma.de"></div></div>
+    <div class="field"><label>Straße & Nr.</label><input id="c-street" placeholder="Hauptstraße 1"></div>
+    <div class="g3"><div class="field"><label>PLZ</label><input id="c-zip"></div><div class="field"><label>Ort</label><input id="c-city"></div><div class="field"><label>Land</label><input id="c-country" value="Deutschland"></div></div>
+    <div class="g2"><div class="field"><label>Telefon</label><input id="c-phone"></div><div class="field"><label>USt-IdNr.</label><input id="c-tax"></div></div>
+  </div>
+  <div class="sheet-foot"><button class="btn btn-ghost" onclick="closeM('m-customer')">Abbrechen</button><button class="btn btn-primary" onclick="saveCustomer()">Speichern</button></div>
+</div></div>
+
+<!-- ARTICLE SHEET -->
+<div class="overlay" id="m-article"><div class="sheet" style="max-width:460px"><div class="sheet-head"><h3>Neuer Artikel</h3><p>Wiederkehrende Leistung oder Produkt</p></div>
+  <div class="sheet-body">
+    <div class="field"><label>Bezeichnung</label><input id="a-name" placeholder="Beratung"></div>
+    <div class="g3"><div class="field"><label>Preis netto (€)</label><input id="a-price" type="number" step="0.01" value="0"></div><div class="field"><label>Einheit</label><input id="a-unit" value="Stück"></div><div class="field"><label>MwSt</label><select id="a-vat"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></div></div>
+  </div>
+  <div class="sheet-foot"><button class="btn btn-ghost" onclick="closeM('m-article')">Abbrechen</button><button class="btn btn-primary" onclick="saveArticle()">Speichern</button></div>
+</div></div>
+
+<!-- DOC SHEET -->
+<div class="overlay" id="m-doc"><div class="sheet lg"><div class="sheet-head"><h3 id="doc-title">Neue Rechnung</h3><p id="doc-sub">Positionen erfassen – MwSt wird automatisch berechnet</p></div>
+  <div class="sheet-body">
+    <div class="g2"><div class="field"><label>Kunde</label><select id="d-customer"><option value="">Kunde wählen …</option></select></div><div class="field"><label>Zahlungsziel (Tage)</label><input id="d-due" type="number" value="14"></div></div>
+    <div class="field"><label>Einleitungstext (optional)</label><input id="d-intro" placeholder="Vielen Dank für Ihren Auftrag. Wir berechnen wie folgt:"></div>
+    <div class="li-head"><div>Beschreibung</div><div class="r">Menge</div><div class="r">Preis €</div><div class="r">MwSt</div><div class="r">Summe</div><div></div></div>
+    <div id="doc-lines"></div>
+    <button class="add-line" onclick="addLine()">+ Position</button>
+    <div class="doc-total"><span class="t-lab">Gesamtbetrag (brutto)</span><span class="t-val" id="doc-total">0,00 €</span></div>
+    <div class="err" id="doc-error"></div>
+  </div>
+  <div class="sheet-foot"><button class="btn btn-ghost" onclick="closeM('m-doc')">Abbrechen</button><button class="btn btn-primary" id="doc-save" onclick="saveDoc()">Erstellen</button></div>
+</div></div>
+
+
+<datalist id="art-list"></datalist>
+
+<script>
+var customers=[],articles=[],invoices=[],offers=[],docMode='invoice',editCustId=null;
+function eur(n){return (n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+window.onload=function(){
+  var n='{{ user.name }}';document.getElementById('ua').textContent=n?n.split(' ').map(function(w){return w[0]}).join('').toUpperCase().slice(0,2):'?';
+  loadAll();
+  document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('open');});});
+};
+
+var TITLES={dashboard:'Übersicht',invoices:'Rechnungen',offers:'Angebote',customers:'Kunden',articles:'Artikel'};
+var ACTIONS={
+  invoices:'<button class="btn btn-primary btn-sm" onclick="openDoc(\'invoice\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Neue Rechnung</button>',
+  offers:'<button class="btn btn-primary btn-sm" onclick="openDoc(\'offer\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Neues Angebot</button>',
+  customers:'<button class="btn btn-primary btn-sm" onclick="openCustomer()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Neuer Kunde</button>',
+  articles:'<button class="btn btn-primary btn-sm" onclick="openArticle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:16px;height:16px;stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Neuer Artikel</button>',
+  dashboard:''
+};
+function go(name){
+  ['dashboard','invoices','offers','customers','articles'].forEach(function(s){
+    var sec=document.getElementById('s-'+s); if(sec) sec.style.display=s===name?'block':'none';
+    var b=document.getElementById('nb-'+s);if(b)b.classList.toggle('active',s===name);
+  });
+  var comp=document.getElementById('s-company'); if(comp) comp.style.display='none';
+  document.getElementById('page-title').textContent=TITLES[name]||'';
+  document.getElementById('top-actions').innerHTML=ACTIONS[name]||'';
+  if(name==='dashboard')loadReport();
+}
+
+async function loadAll(){
+  customers=await (await fetch('/api/customers')).json();
+  articles=await (await fetch('/api/articles')).json();
+  invoices=await (await fetch('/api/invoices')).json();
+  offers=await (await fetch('/api/offers')).json();
+  document.getElementById('art-list').innerHTML=articles.map(function(a){return '<option value="'+esc(a.name)+'">'}).join('');
+  renderCustomers();renderArticles();renderInvoices();renderOffers();loadReport();
+}
+async function loadReport(){
+  var r=await (await fetch('/api/reports/summary')).json();
+  document.getElementById('r-income').textContent=eur(r.income_paid);
+  document.getElementById('r-open').textContent=eur(r.income_open);
+  document.getElementById('r-exp').textContent=eur(r.expenses);
+  document.getElementById('r-profit').textContent=eur(r.profit);
+}
+
+function emptyRow(cols,icon,title,sub){
+  return '<tr><td colspan="'+cols+'"><div class="empty">'+icon+'<p>'+title+'</p><span>'+sub+'</span></div></td></tr>';
+}
+
+// Customers
+function renderCustomers(){
+  var b=document.getElementById('customers-body');
+  if(!customers.length){b.innerHTML=emptyRow(5,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/></svg>','Noch keine Kunden','Legen Sie Ihren ersten Kunden an, um Rechnungen zu schreiben.');return;}
+  b.innerHTML=customers.map(function(c){
+    return '<tr><td class="primary">'+esc(c.name)+'</td><td class="muted">'+(esc(c.contact)||'—')+'</td><td class="muted">'+(esc(c.city)||'—')+'</td><td class="muted">'+(esc(c.email)||'—')+'</td>'
+      +'<td><div class="row-actions"><button class="act" onclick="editCustomer('+c.id+')">Bearbeiten</button><button class="act act-danger" onclick="delCustomer('+c.id+')">Löschen</button></div></td></tr>';
+  }).join('');
+}
+function openCustomer(){editCustId=null;document.getElementById('cust-title').textContent='Neuer Kunde';['name','contact','email','street','zip','city','phone','tax'].forEach(function(f){document.getElementById('c-'+f).value='';});document.getElementById('c-country').value='Deutschland';document.getElementById('m-customer').classList.add('open');}
+function editCustomer(id){var c=customers.find(function(x){return x.id===id});if(!c)return;editCustId=id;document.getElementById('cust-title').textContent='Kunde bearbeiten';
+  document.getElementById('c-name').value=c.name;document.getElementById('c-contact').value=c.contact||'';document.getElementById('c-email').value=c.email||'';
+  document.getElementById('c-street').value=c.street||'';document.getElementById('c-zip').value=c.zip||'';document.getElementById('c-city').value=c.city||'';
+  document.getElementById('c-country').value=c.country||'Deutschland';document.getElementById('c-phone').value=c.phone||'';document.getElementById('c-tax').value=c.tax_id||'';
+  document.getElementById('m-customer').classList.add('open');}
+async function saveCustomer(){
+  var body={name:document.getElementById('c-name').value,contact:document.getElementById('c-contact').value,email:document.getElementById('c-email').value,
+    street:document.getElementById('c-street').value,zip:document.getElementById('c-zip').value,city:document.getElementById('c-city').value,
+    country:document.getElementById('c-country').value,phone:document.getElementById('c-phone').value,tax_id:document.getElementById('c-tax').value};
+  if(!body.name){uiAlert('Bitte Name/Firma eingeben.');return;}
+  var url=editCustId?'/api/customers/'+editCustId:'/api/customers',method=editCustId?'PUT':'POST';
+  var r=await (await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.success){closeM('m-customer');loadAll();}else uiAlert(r.error||'Fehler');
+}
+async function delCustomer(id){if(!await uiConfirm('Kunde wirklich löschen?'))return;await fetch('/api/customers/'+id,{method:'DELETE'});loadAll();}
+
+// Articles
+function renderArticles(){
+  var b=document.getElementById('articles-body');
+  if(!articles.length){b.innerHTML=emptyRow(5,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>','Noch keine Artikel','Speichern Sie Leistungen, um sie schnell in Rechnungen einzufügen.');return;}
+  b.innerHTML=articles.map(function(a){
+    return '<tr><td class="primary">'+esc(a.name)+'</td><td class="r num">'+eur(a.price)+'</td><td class="muted">'+(esc(a.unit)||'—')+'</td><td class="r muted">'+a.vat+' %</td>'
+      +'<td><div class="row-actions"><button class="act act-danger" onclick="delArticle('+a.id+')">Löschen</button></div></td></tr>';
+  }).join('');
+}
+function openArticle(){document.getElementById('a-name').value='';document.getElementById('a-price').value='0';document.getElementById('a-unit').value='Stück';document.getElementById('a-vat').value='19';document.getElementById('m-article').classList.add('open');}
+async function saveArticle(){
+  var body={name:document.getElementById('a-name').value,price:document.getElementById('a-price').value,unit:document.getElementById('a-unit').value,vat:document.getElementById('a-vat').value};
+  if(!body.name){uiAlert('Bitte Bezeichnung eingeben.');return;}
+  var r=await (await fetch('/api/articles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.success){closeM('m-article');loadAll();}else uiAlert(r.error||'Fehler');
+}
+async function delArticle(id){if(!await uiConfirm('Artikel löschen?'))return;await fetch('/api/articles/'+id,{method:'DELETE'});loadAll();}
+
+// Invoices
+function renderInvoices(){
+  var b=document.getElementById('invoices-body');
+  if(!invoices.length){b.innerHTML=emptyRow(6,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2h9l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M14 2v6h6"/></svg>','Noch keine Rechnungen','Erstellen Sie Ihre erste Rechnung – die Nummer wird automatisch vergeben.');return;}
+  b.innerHTML=invoices.slice().reverse().map(function(i){
+    var a='<a class="act" href="/api/invoices/'+i.id+'/pdf" target="_blank">PDF</a>';
+    if(i.status==='offen')a+='<button class="act" onclick="setInv('+i.id+',\'bezahlt\')">Bezahlt</button>';
+    if(i.status!=='storniert')a+='<button class="act act-danger" onclick="cancelInv('+i.id+')">Storno</button>';
+    return '<tr><td class="primary mono">'+i.number+'</td><td>'+esc(i.customer.name)+'</td><td class="muted mono">'+i.date+'</td><td class="r num">'+eur(i.totals.gross)+'</td><td><span class="pill pill-'+i.status+'">'+i.status+'</span></td><td><div class="row-actions">'+a+'</div></td></tr>';
+  }).join('');
+}
+async function setInv(id,st){await fetch('/api/invoices/'+id+'/status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:st})});loadAll();}
+async function cancelInv(id){if(!await uiConfirm('Rechnung stornieren? (Sie bleibt zur Dokumentation erhalten)'))return;await fetch('/api/invoices/'+id,{method:'DELETE'});loadAll();}
+
+// Offers
+function renderOffers(){
+  var b=document.getElementById('offers-body');
+  if(!offers.length){b.innerHTML=emptyRow(6,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v12l-8-4-8 4V4z"/></svg>','Noch keine Angebote','Schreiben Sie ein Angebot und wandeln Sie es später in eine Rechnung um.');return;}
+  b.innerHTML=offers.slice().reverse().map(function(o){
+    var a='<a class="act" href="/api/offers/'+o.id+'/pdf" target="_blank">PDF</a>';
+    if(o.status==='offen')a+='<button class="act" onclick="toInvoice('+o.id+')">In Rechnung</button>';
+    return '<tr><td class="primary mono">'+o.number+'</td><td>'+esc(o.customer.name)+'</td><td class="muted mono">'+o.date+'</td><td class="r num">'+eur(o.totals.gross)+'</td><td><span class="pill pill-'+o.status+'">'+o.status+'</span></td><td><div class="row-actions">'+a+'</div></td></tr>';
+  }).join('');
+}
+async function toInvoice(id){if(!await uiConfirm('Angebot in Rechnung umwandeln?'))return;var r=await (await fetch('/api/offers/'+id+'/to-invoice',{method:'POST'})).json();if(r.success){loadAll();go('invoices');}}
+
+// Doc (invoice/offer)
+function openDoc(mode){
+  if(!customers.length){uiAlert('Bitte legen Sie zuerst einen Kunden an.');go('customers');openCustomer();return;}
+  docMode=mode;
+  document.getElementById('doc-title').textContent=mode==='invoice'?'Neue Rechnung':'Neues Angebot';
+  document.getElementById('doc-sub').textContent=mode==='invoice'?'Positionen erfassen – MwSt wird automatisch berechnet':'Angebot erstellen – später in Rechnung umwandelbar';
+  document.getElementById('doc-save').textContent=mode==='invoice'?'Rechnung erstellen':'Angebot erstellen';
+  var s=document.getElementById('d-customer');s.innerHTML='<option value="">Kunde wählen …</option>'+customers.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('');
+  document.getElementById('d-intro').value='';document.getElementById('d-due').value='14';document.getElementById('doc-lines').innerHTML='';document.getElementById('doc-error').style.display='none';
+  addLine();document.getElementById('m-doc').classList.add('open');
+}
+function addLine(){
+  var d=document.createElement('div');d.className='li';
+  // Jedes Feld bekommt eine eigene Beschriftung. Am PC ist sie versteckt
+  // (dort beschriftet die Kopfzeile), am Handy wird sie sichtbar.
+  d.innerHTML='<label class="lf"><span>Beschreibung</span><input class="l-name" list="art-list" placeholder="Beschreibung"></label>'
+    +'<label class="lf"><span>Menge</span><input class="l-qty r" type="number" value="1" min="0" step="1" oninput="calcDoc()" style="text-align:right"></label>'
+    +'<label class="lf"><span>Preis €</span><input class="l-price r" type="number" value="0" step="0.01" oninput="calcDoc()" style="text-align:right"></label>'
+    +'<label class="lf"><span>MwSt</span><select class="l-vat" onchange="calcDoc()"><option value="19">19%</option><option value="7">7%</option><option value="0">0%</option></select></label>'
+    +'<div class="sum">0,00 €</div><button class="li-del" onclick="this.closest(\'.li\').remove();calcDoc()">×</button>';
+  document.getElementById('doc-lines').appendChild(d);
+  d.querySelector('.l-name').addEventListener('change',function(){
+    var a=articles.find(function(x){return x.name===d.querySelector('.l-name').value});
+    if(a){d.querySelector('.l-price').value=a.price;d.querySelector('.l-vat').value=a.vat;calcDoc();}
+  });
+  calcDoc();
+}
+function calcDoc(){
+  var total=0;
+  document.querySelectorAll('#doc-lines .li').forEach(function(row){
+    var q=parseFloat(row.querySelector('.l-qty').value)||0,p=parseFloat(row.querySelector('.l-price').value)||0,v=parseFloat(row.querySelector('.l-vat').value)||0;
+    var s=q*p*(1+v/100);row.querySelector('.sum').textContent=eur(s);total+=s;
+  });
+  document.getElementById('doc-total').textContent=eur(total);
+}
+async function saveDoc(){
+  var cid=parseInt(document.getElementById('d-customer').value),err=document.getElementById('doc-error');err.style.display='none';
+  if(!cid){err.textContent='Bitte einen Kunden wählen.';err.style.display='block';return;}
+  var items=[];
+  document.querySelectorAll('#doc-lines .li').forEach(function(row){
+    var name=row.querySelector('.l-name').value.trim(),q=parseFloat(row.querySelector('.l-qty').value)||0,p=parseFloat(row.querySelector('.l-price').value)||0,v=parseFloat(row.querySelector('.l-vat').value)||0;
+    if(name&&q>0)items.push({name:name,qty:q,price:p,vat:v});
+  });
+  if(!items.length){err.textContent='Bitte mindestens eine Position mit Beschreibung und Menge.';err.style.display='block';return;}
+  var body={customer_id:cid,items:items,intro:document.getElementById('d-intro').value,due_days:document.getElementById('d-due').value};
+  var url=docMode==='invoice'?'/api/invoices':'/api/offers';
+  var r=await (await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.success){closeM('m-doc');loadAll();go(docMode==='invoice'?'invoices':'offers');}
+  else{err.textContent=r.error||'Fehler';err.style.display='block';}
+}
+// ── Firmendaten ──
+var companyLogo = '';
+async function loadCompany(){
+  var c = await (await fetch('/api/company')).json();
+  ['name','street','zip','city','phone','email','tax_id','tax_number','iban','bank'].forEach(function(f){
+    var el=document.getElementById('co-'+f); if(el) el.value=c[f]||'';
+  });
+  companyLogo = c.logo || '';
+  renderLogoPreview();
+}
+function renderLogoPreview(){
+  var box=document.getElementById('logo-preview');
+  if(companyLogo){ box.innerHTML='<img src="'+companyLogo+'" style="max-width:100%;max-height:100%;object-fit:contain">'; }
+  else { box.innerHTML='<span style="font-size:12px;color:var(--ink-3)">Kein Logo</span>'; }
+}
+function onLogoPick(input){
+  var file=input.files[0]; if(!file) return;
+  if(file.size > 500*1024){ uiAlert('Logo zu groß. Bitte ein Bild unter 500 KB wählen.'); return; }
+  var reader=new FileReader();
+  reader.onload=function(e){ companyLogo=e.target.result; renderLogoPreview(); };
+  reader.readAsDataURL(file);
+}
+function removeLogo(){ companyLogo=''; renderLogoPreview(); }
+async function saveCompany(){
+  var body={logo:companyLogo};
+  ['name','street','zip','city','phone','email','tax_id','tax_number','iban','bank'].forEach(function(f){
+    body[f]=document.getElementById('co-'+f).value;
+  });
+  if(!body.name){ uiAlert('Bitte einen Firmennamen eingeben.'); return; }
+  var r=await (await fetch('/api/company',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.success){ var m=document.getElementById('co-msg'); m.style.display='inline'; setTimeout(function(){m.style.display='none';},2500); }
+  else { uiAlert(r.error||'Fehler beim Speichern'); }
+}
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

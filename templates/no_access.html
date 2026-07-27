@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kein Zugriff – RECEIPTscann</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:#f7f8fa;color:#0f1729;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+  .box{background:#fff;border:1px solid #e8ebef;border-radius:16px;padding:44px 40px;max-width:440px;text-align:center;box-shadow:0 8px 30px rgba(15,23,41,.06)}
+  .ic{width:64px;height:64px;border-radius:16px;background:#efecfd;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+  h1{font-size:20px;font-weight:800;margin-bottom:10px}
+  p{font-size:14px;color:#5a6478;line-height:1.6;margin-bottom:24px}
+  .area{color:#4934d4;font-weight:600}
+  a{display:inline-block;padding:11px 22px;background:#4934d4;color:#fff;border-radius:9px;font-weight:600;font-size:14px;text-decoration:none}
+  a:hover{background:#3826b8}
+</style>
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+  <div class="box">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" style="width:30px;height:30px"><rect x="5" y="11" width="14" height="10" rx="2" stroke="#4934d4" stroke-width="2"/><path d="M8 11V7a4 4 0 018 0v4" stroke="#4934d4" stroke-width="2"/></svg></div>
+    <h1>Kein Zugriff auf diesen Bereich</h1>
+    <p>Der Bereich <span class="area">{{ area }}</span> ist für Ihr Konto nicht freigeschaltet. Wenden Sie sich an den Administrator, wenn Sie Zugriff benötigen.</p>
+    <a href="/dashboard">Zurück zur App</a>
+  </div>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>

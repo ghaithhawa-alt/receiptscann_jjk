@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RECEIPTscann – Automatische Belegerfassung für Unternehmen</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=anim2">
+<meta name="cache-version" content="anim2">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ══ Große Buchhaltungs-Demo (5-Sekunden-Schleife) ══ */
+.acc-demo{position:relative;width:100%;max-width:440px;height:340px;background:linear-gradient(150deg,#f4f2fe,#eae6fc);
+  border-radius:24px;box-shadow:0 30px 70px rgba(73,52,212,.20);overflow:hidden;
+  border:1px solid #e5e0f8;}
+.acc-scene{position:absolute;inset:0;padding:30px 32px;box-sizing:border-box;opacity:0;
+  display:flex;flex-direction:column;justify-content:center;}
+.acc-label{position:absolute;top:22px;left:32px;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px;font-weight:700;color:#4934d4;display:flex;align-items:center;gap:8px;}
+.acc-dot{width:9px;height:9px;border-radius:50%;background:#4934d4;animation:accPulse 1.2s ease-in-out infinite;}
+.acc-dot.g{background:#16a34a;}
+@keyframes accPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.5);opacity:.5;}}
+
+/* Szene 1: Beleg + Scan-Strahl */
+.acc-scene-1{animation:scene1 5s ease-in-out infinite;}
+.acc-receipt{position:relative;width:150px;height:190px;background:#fff;border-radius:12px;
+  box-shadow:0 14px 34px rgba(73,52,212,.18);padding:22px 20px;box-sizing:border-box;margin:20px auto 0;
+  display:flex;flex-direction:column;gap:11px;overflow:hidden;}
+.ar-head{height:12px;width:55%;border-radius:5px;background:#2d2266;}
+.ar-line{height:7px;border-radius:3px;background:#e4e1f4;}
+.ar-line.l1{width:65%;}.ar-line.l2{width:88%;}.ar-line.l3{width:50%;}
+.ar-sum{height:14px;width:55%;border-radius:5px;background:#4934d4;margin-top:6px;}
+.acc-beam{position:absolute;left:-6px;right:-6px;height:32px;
+  background:linear-gradient(180deg,rgba(73,52,212,0),rgba(73,52,212,.42),rgba(73,52,212,0));
+  border-top:3px solid #4934d4;border-bottom:3px solid #4934d4;box-shadow:0 0 24px 5px rgba(73,52,212,.5);
+  top:-40px;animation:accBeam 5s ease-in-out infinite;}
+
+/* Szene 2: Datenkarte */
+.acc-scene-2{animation:scene2 5s ease-in-out infinite;}
+.acc-datacard{position:relative;background:#fff;border-radius:16px;padding:26px 26px 20px;
+  box-shadow:0 14px 34px rgba(73,52,212,.16);}
+.ad-check{position:absolute;top:-18px;right:22px;width:44px;height:44px;filter:drop-shadow(0 5px 12px rgba(22,163,74,.4));}
+.ad-check svg{width:100%;height:100%;}
+.ad-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;
+  border-bottom:1px solid #f0eef9;}
+.ad-row.big{border-bottom:none;padding-top:12px;}
+.ad-key{font-size:13px;color:#9089b8;font-weight:600;}
+.ad-val{font-size:14px;color:#2d2266;font-weight:700;}
+.ad-row.big .ad-val{font-size:20px;color:#4934d4;}
+
+/* Szene 3: Buchhaltungs-Tabelle */
+.acc-scene-3{animation:scene3 5s ease-in-out infinite;}
+.acc-table{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 14px 34px rgba(73,52,212,.14);margin-top:14px;}
+.at-row{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;padding:11px 18px;font-size:13px;align-items:center;}
+.at-row .r{text-align:right;font-weight:700;color:#16a34a;}
+.at-head{background:#4934d4;color:#fff;font-weight:700;font-size:12px;}
+.at-head .r{color:#fff;}
+.at-row:not(.at-head):nth-child(even){background:#faf9ff;}
+.at-row span:first-child{color:#2d2266;font-weight:600;}
+.at-row span:nth-child(2){color:#9089b8;}
+.at-sum{background:#f0eef9;font-weight:800;}
+.at-sum span:first-child{color:#4934d4;}
+.at-sum .r{color:#4934d4;}
+.tr1,.tr2,.tr3{opacity:0;}
+
+/* Szene 4: Diagramm */
+.acc-scene-4{animation:scene4 5s ease-in-out infinite;}
+.acc-chart{background:#fff;border-radius:16px;padding:26px;box-shadow:0 14px 34px rgba(73,52,212,.16);margin-top:10px;}
+.ac-bars{display:flex;align-items:flex-end;justify-content:space-between;height:130px;gap:14px;padding:0 6px;}
+.ac-bar{flex:1;border-radius:7px 7px 0 0;height:0;}
+.ac-bar.b1{background:#c9c3ea;animation:barGrow 5s ease-out infinite;--h:55%;}
+.ac-bar.b2{background:#4934d4;animation:barGrow 5s ease-out infinite;--h:88%;animation-delay:.08s;}
+.ac-bar.b3{background:#c9c3ea;animation:barGrow 5s ease-out infinite;--h:42%;animation-delay:.16s;}
+.ac-bar.b4{background:#6b5ae0;animation:barGrow 5s ease-out infinite;--h:70%;animation-delay:.24s;}
+.ac-bar.b5{background:#c9c3ea;animation:barGrow 5s ease-out infinite;--h:32%;animation-delay:.32s;}
+.ac-foot{display:flex;gap:10px;margin-top:16px;}
+.ac-pill{height:9px;width:60px;border-radius:5px;background:#efecfd;}
+.ac-pill.w{width:90px;background:#4934d4;}
+
+/* ═ Zeitablauf der 5-Sekunden-Schleife ═ */
+/* Jede Szene ist ~1,25s sichtbar, überlappt leicht für sanfte Übergänge */
+@keyframes scene1{0%{opacity:0;transform:translateY(10px);}3%,20%{opacity:1;transform:none;}25%,100%{opacity:0;}}
+@keyframes scene2{0%,22%{opacity:0;transform:translateY(10px);}26%,44%{opacity:1;transform:none;}49%,100%{opacity:0;}}
+@keyframes scene3{0%,46%{opacity:0;transform:translateY(10px);}50%,68%{opacity:1;transform:none;}73%,100%{opacity:0;}}
+@keyframes scene4{0%,70%{opacity:0;transform:translateY(10px);}74%,96%{opacity:1;transform:none;}100%{opacity:0;}}
+@keyframes accBeam{0%,2%{top:-40px;opacity:0;}5%{opacity:1;}17%{top:185px;opacity:1;}20%,100%{top:185px;opacity:0;}}
+/* Tabellenzeilen erscheinen nacheinander in Szene 3 */
+.tr1{animation:rowUp 5s ease-out infinite;}
+.tr2{animation:rowUp 5s ease-out infinite;animation-delay:.12s;}
+.tr3{animation:rowUp 5s ease-out infinite;animation-delay:.24s;}
+@keyframes rowUp{0%,50%{opacity:0;transform:translateX(12px);}55%,68%{opacity:1;transform:none;}73%,100%{opacity:0;}}
+@keyframes barGrow{0%,70%{height:0;}80%,96%{height:var(--h);}100%{height:var(--h);}}
+
+@media(prefers-reduced-motion:reduce){
+  .acc-scene{animation:none;} .acc-scene-2{opacity:1;} .acc-beam,.acc-dot{animation:none;}
+  .acc-scene-1,.acc-scene-3,.acc-scene-4{opacity:0;}
+  .ac-bar{height:var(--h)!important;} .tr1,.tr2,.tr3{opacity:1!important;}
+}
+</style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body>
+<div id="cookie-banner">
+  <p>Wir verwenden Cookies für eine bessere Erfahrung.</p>
+  <div class="cookie-btns">
+    <button onclick="document.getElementById('cookie-banner').style.display='none'">Ablehnen</button>
+    <button class="accept" onclick="document.getElementById('cookie-banner').style.display='none'">Akzeptieren</button>
+  </div>
+</div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.8"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.5" cy="16.5" r="3.5" fill="#818cf8"/><path d="M15.5 16.5l.8.8 1.8-1.8" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+    RECEIPTscann
+  </div>
+  <div class="nav-links">
+    <a href="#features">Funktionen</a>
+    <a href="#how">So funktioniert's</a>
+    <a href="#pricing">Preise</a>
+    <a href="#download">App laden</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="nav-cta">
+    <a href="#download" class="btn-ghost nav-dl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;margin-right:6px;vertical-align:-3px"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      Herunterladen
+    </a>
+    <a href="/login" class="btn-outline">Anmelden</a>
+    <a href="/login#register" class="btn-primary">Registrieren</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> Automatische Belegerfassung</div>
+    <h1>Belege scannen.<br><span>Einfach &amp; schnell.</span></h1>
+    <p>RECEIPTscann liest Ihre Rechnungen automatisch aus und exportiert sie direkt nach Excel – kein Kopfzerbrechen mehr.</p>
+    <div class="hero-btns">
+      <a href="/login#register" class="btn-primary btn-xl">Jetzt starten</a>
+      <a href="#pricing" class="btn-outline btn-xl">Preise ansehen</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="num">50.000+</div><div class="lbl">Belege verarbeitet</div></div>
+      <div><div class="num">2.400+</div><div class="lbl">Unternehmen</div></div>
+      <div><div class="num">99.2%</div><div class="lbl">Genauigkeit</div></div>
+    </div>
+
+  </div>
+  <div class="hero-mockup">
+    <div class="acc-demo">
+      <!-- Szene 1: Beleg scannen -->
+      <div class="acc-scene acc-scene-1">
+        <div class="acc-label"><span class="acc-dot"></span> Beleg wird gescannt…</div>
+        <div class="acc-receipt">
+          <span class="ar-head"></span>
+          <span class="ar-line l1"></span><span class="ar-line l2"></span><span class="ar-line l3"></span>
+          <span class="ar-line l2"></span><span class="ar-line l1"></span>
+          <span class="ar-sum"></span>
+          <div class="acc-beam"></div>
+        </div>
+      </div>
+      <!-- Szene 2: Daten erkannt -->
+      <div class="acc-scene acc-scene-2">
+        <div class="acc-label"><span class="acc-dot g"></span> Daten erkannt</div>
+        <div class="acc-datacard">
+          <div class="ad-check"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#16a34a"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ad-row"><span class="ad-key">Händler</span><span class="ad-val">Shell Tankstelle</span></div>
+          <div class="ad-row"><span class="ad-key">Datum</span><span class="ad-val">14.01.2026</span></div>
+          <div class="ad-row"><span class="ad-key">MwSt.</span><span class="ad-val">7,70 €</span></div>
+          <div class="ad-row big"><span class="ad-key">Betrag</span><span class="ad-val">48,20 €</span></div>
+        </div>
+      </div>
+      <!-- Szene 3: In der Buchhaltung -->
+      <div class="acc-scene acc-scene-3">
+        <div class="acc-label"><span class="acc-dot"></span> In der Buchhaltung</div>
+        <div class="acc-table">
+          <div class="at-row at-head"><span>Händler</span><span>Datum</span><span class="r">Betrag</span></div>
+          <div class="at-row tr1"><span>Shell Tankstelle</span><span>14.01.</span><span class="r">48,20 €</span></div>
+          <div class="at-row tr2"><span>Bauhaus GmbH</span><span>12.01.</span><span class="r">234,80 €</span></div>
+          <div class="at-row tr3"><span>Metro AG</span><span>09.01.</span><span class="r">89,40 €</span></div>
+          <div class="at-row at-sum"><span>Summe</span><span></span><span class="r">372,40 €</span></div>
+        </div>
+      </div>
+      <!-- Szene 4: Auswertung -->
+      <div class="acc-scene acc-scene-4">
+        <div class="acc-label"><span class="acc-dot"></span> Auswertung</div>
+        <div class="acc-chart">
+          <div class="ac-bars">
+            <span class="ac-bar b1"></span><span class="ac-bar b2"></span><span class="ac-bar b3"></span>
+            <span class="ac-bar b4"></span><span class="ac-bar b5"></span>
+          </div>
+          <div class="ac-foot"><span class="ac-pill"></span><span class="ac-pill w"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="partners">
+  <p class="partner-title">PARTNER &amp; INTEGRATIONEN</p>
+  <div class="partner-logos">
+    <div class="partner-item"><svg viewBox="0 0 48 56" fill="none" style="width:28px;height:32px"><path d="M24 2L44 12v16c0 12-9 22-20 26C3 50 4 40 4 28V12L24 2z" fill="#00c07f"/><rect x="13" y="22" width="22" height="14" rx="3" fill="#111"/><circle cx="17" cy="36" r="3" fill="#444"/><circle cx="31" cy="36" r="3" fill="#444"/><path d="M13 27h22" stroke="#fff" stroke-width="1.5"/><rect x="17" y="19" width="14" height="7" rx="1.5" fill="#111"/></svg>FleetCompliance</div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="section-header"><span class="tag">Funktionen</span><h2>Alles was Ihr Unternehmen braucht</h2><p>Von der Belegerfassung bis zum Excel-Export – RECEIPTscann übernimmt die gesamte Buchhaltungsvorbereitung.</p></div>
+  <div class="features-grid">
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#4934d4" stroke-width="1.8"/><path d="M7 9h10M7 13h7" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="16" r="3" fill="#efecfd" stroke="#4934d4" stroke-width="1.5"/><path d="M16 16l.8.8 1.6-1.6" stroke="#4934d4" stroke-width="1.2" stroke-linecap="round"/></svg></div><h3>Automatischer Belegscan</h3><p>Foto oder PDF hochladen – Betrag, Datum, Händler und MwSt. werden automatisch ausgelesen.</p></div>
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#4934d4" stroke-width="1.8"/><path d="M7 17V13M10 17V10M13 17V12M16 17V8" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>Excel-Export</h3><p>Alle Belege strukturiert als Excel-Datei – sortiert nach Kategorie, Datum oder Betrag.</p></div>
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="#4934d4" stroke-width="1.8"/></svg></div><h3>Ordner-System</h3><p>Belege in eigenen Ordnern nach Monaten oder Projekten organisieren.</p></div>
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V14M8 20V10M12 20V12M16 20V6M20 20V4" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round"/></svg></div><h3>Ausgaben-Berichte</h3><p>Monatliche, vierteljährliche und jährliche Berichte – KFZ, Kraftstoff, Einkauf usw.</p></div>
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="3" stroke="#4934d4" stroke-width="1.8"/><circle cx="12" cy="17" r="1.5" fill="#4934d4"/><path d="M9 6h6M9 9h4" stroke="#4934d4" stroke-width="1.5" stroke-linecap="round"/></svg></div><h3>Mobil-App</h3><p>Rechnung direkt fotografieren. Funktioniert auf iOS, Android und im Browser.</p></div>
+    <div class="feature-card"><div class="fi-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 6v6c0 5.5 3.5 10.7 8 12 4.5-1.3 8-6.5 8-12V6L12 2z" stroke="#4934d4" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#4934d4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Sichere Speicherung</h3><p>Ihre Daten werden verschlüsselt und sicher gespeichert.</p></div>
+  </div>
+</section>
+
+<section class="how-section" id="how">
+  <div class="section-header"><span class="tag">So funktioniert es</span><h2>In 4 Schritten zur digitalen Buchhaltung</h2></div>
+  <div class="steps">
+    <div class="step"><div class="step-n">1</div><h4>Abo wählen</h4><p>Starter, Pro oder Business.</p></div>
+    <div class="step-arrow">&#8594;</div>
+    <div class="step"><div class="step-n">2</div><h4>Registrieren</h4><p>Konto erstellen und Zahlung abschließen.</p></div>
+    <div class="step-arrow">&#8594;</div>
+    <div class="step"><div class="step-n">3</div><h4>Beleg hochladen</h4><p>Foto oder PDF hochladen.</p></div>
+    <div class="step-arrow">&#8594;</div>
+    <div class="step"><div class="step-n">4</div><h4>Exportieren</h4><p>Excel oder PDF.</p></div>
+  </div>
+</section>
+
+<!-- PRICING mit Jährlich/Monatlich Toggle und Stripe -->
+<!-- ══ SHOWCASE: Erklär-Bereiche mit Mockups + Illustrationen ══ -->
+<section class="showcase">
+
+  <!-- Zeile 1: Scan (Mockup) -->
+  <div class="showcase-row">
+    <div class="showcase-text">
+      <span class="tag">Automatische Belegerkennung</span>
+      <h3>Fotografieren. Fertig. Der Rest läuft automatisch.</h3>
+      <p>Halten Sie den Beleg vor die Kamera oder laden Sie ein PDF hoch. Innerhalb von Sekunden werden Händler, Datum, Betrag und Mehrwertsteuer erkannt – ganz ohne Tippen.</p>
+      <ul class="showcase-checks">
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Erkennt auch schräge oder schlecht beleuchtete Fotos</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Mehrseitige PDFs und Excel-Dateien</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Über 99% Genauigkeit</li>
+      </ul>
+    </div>
+    <div class="showcase-visual">
+      <svg viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;filter:drop-shadow(0 20px 40px rgba(73,52,212,.16))">
+        <defs>
+          <linearGradient id="scanbg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f6f5fe"/><stop offset="1" stop-color="#edeafd"/>
+          </linearGradient>
+        </defs>
+        <rect width="440" height="340" rx="20" fill="url(#scanbg)"/>
+        <!-- Beleg-Papier links -->
+        <g transform="translate(38,60)">
+          <rect x="0" y="0" width="150" height="210" rx="8" fill="#fff" stroke="#e5e2f5" stroke-width="1.5" transform="rotate(-4 75 105)"/>
+          <g transform="rotate(-4 75 105)">
+            <rect x="20" y="22" width="70" height="9" rx="3" fill="#2d2266"/>
+            <rect x="20" y="42" width="110" height="5" rx="2.5" fill="#d9d5ee"/>
+            <rect x="20" y="54" width="90" height="5" rx="2.5" fill="#d9d5ee"/>
+            <line x1="20" y1="76" x2="130" y2="76" stroke="#eceaf7" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="20" y="90" width="55" height="5" rx="2.5" fill="#c9c3ea"/>
+            <rect x="105" y="90" width="25" height="5" rx="2.5" fill="#c9c3ea"/>
+            <rect x="20" y="104" width="45" height="5" rx="2.5" fill="#c9c3ea"/>
+            <rect x="110" y="104" width="20" height="5" rx="2.5" fill="#c9c3ea"/>
+            <line x1="20" y1="126" x2="130" y2="126" stroke="#eceaf7" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="20" y="140" width="40" height="8" rx="3" fill="#2d2266"/>
+            <rect x="98" y="140" width="32" height="8" rx="3" fill="#4934d4"/>
+          </g>
+        </g>
+        <!-- Scan-Strahl -->
+        <g transform="translate(38,60)">
+          <rect x="-6" y="95" width="168" height="26" rx="4" fill="#4934d4" opacity="0.12" transform="rotate(-4 75 105)"/>
+          <line x1="-6" y1="108" x2="162" y2="108" stroke="#4934d4" stroke-width="2" transform="rotate(-4 75 105)"/>
+        </g>
+        <!-- Pfeil -->
+        <path d="M205 165 h34" stroke="#b8b0e8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 6"/>
+        <path d="M234 158 l8 7 -8 7" stroke="#4934d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Ergebnis-Karte rechts -->
+        <g transform="translate(258,74)">
+          <rect x="0" y="0" width="148" height="192" rx="12" fill="#fff" stroke="#e5e2f5" stroke-width="1.5"/>
+          <circle cx="24" cy="30" r="13" fill="#eafaf0"/>
+          <path d="M18 30l4 4 8-8" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="46" y="24" width="72" height="7" rx="3.5" fill="#2d2266"/>
+          <rect x="46" y="36" width="48" height="5" rx="2.5" fill="#c9c3ea"/>
+          <g transform="translate(20,64)">
+            <rect x="0" y="0" width="52" height="5" rx="2.5" fill="#a8a0d8"/>
+            <rect x="0" y="10" width="70" height="8" rx="3" fill="#2d2266"/>
+          </g>
+          <g transform="translate(20,98)">
+            <rect x="0" y="0" width="42" height="5" rx="2.5" fill="#a8a0d8"/>
+            <rect x="0" y="10" width="58" height="8" rx="3" fill="#2d2266"/>
+          </g>
+          <g transform="translate(20,132)">
+            <rect x="0" y="0" width="60" height="5" rx="2.5" fill="#a8a0d8"/>
+            <rect x="0" y="10" width="90" height="10" rx="4" fill="#4934d4"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Zeile 2: Excel-Export (Mockup) -->
+  <div class="showcase-row reverse">
+    <div class="showcase-text">
+      <span class="tag">Export &amp; Ordnung</span>
+      <h3>Alle Belege sauber in Excel &amp; PDF.</h3>
+      <p>Ein Klick genügt: RECEIPTscann erstellt eine fertige Excel-Tabelle oder ein PDF mit allen Belegen – sortiert, summiert und bereit für Ihren Steuerberater.</p>
+      <ul class="showcase-checks">
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Nach Kategorie, Datum oder Betrag sortiert</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Netto, MwSt. und Brutto automatisch berechnet</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>ZIP mit allen Original-Belegen als Bild</li>
+      </ul>
+    </div>
+    <div class="showcase-visual">
+      <svg viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;filter:drop-shadow(0 20px 40px rgba(73,52,212,.16))">
+        <rect width="440" height="340" rx="20" fill="#f6f5fe"/>
+        <!-- Tabellen-Fenster -->
+        <g transform="translate(40,44)">
+          <rect x="0" y="0" width="360" height="252" rx="12" fill="#fff" stroke="#e5e2f5" stroke-width="1.5"/>
+          <rect x="0" y="0" width="360" height="40" rx="12" fill="#16a34a"/>
+          <rect x="0" y="24" width="360" height="16" fill="#16a34a"/>
+          <rect x="16" y="14" width="120" height="12" rx="4" fill="#fff" opacity="0.9"/>
+          <circle cx="335" cy="20" r="4" fill="#fff" opacity="0.6"/>
+          <!-- Kopfzeile -->
+          <g transform="translate(0,40)">
+            <rect x="0" y="0" width="360" height="26" fill="#f0fdf4"/>
+            <rect x="16" y="9" width="60" height="7" rx="3.5" fill="#15803d"/>
+            <rect x="130" y="9" width="44" height="7" rx="3.5" fill="#15803d"/>
+            <rect x="220" y="9" width="40" height="7" rx="3.5" fill="#15803d"/>
+            <rect x="300" y="9" width="44" height="7" rx="3.5" fill="#15803d"/>
+          </g>
+          <!-- Zeilen -->
+          <g transform="translate(0,66)" font-family="monospace">
+            <g><rect x="0" y="0" width="360" height="30" fill="#fff"/>
+              <rect x="16" y="11" width="80" height="6" rx="3" fill="#3a4150"/><rect x="130" y="11" width="40" height="6" rx="3" fill="#8a93a3"/><rect x="220" y="11" width="34" height="6" rx="3" fill="#8a93a3"/><rect x="300" y="11" width="46" height="6" rx="3" fill="#16a34a"/></g>
+            <g transform="translate(0,30)"><rect x="0" y="0" width="360" height="30" fill="#fafbfc"/>
+              <rect x="16" y="11" width="64" height="6" rx="3" fill="#3a4150"/><rect x="130" y="11" width="40" height="6" rx="3" fill="#8a93a3"/><rect x="220" y="11" width="34" height="6" rx="3" fill="#8a93a3"/><rect x="300" y="11" width="40" height="6" rx="3" fill="#16a34a"/></g>
+            <g transform="translate(0,60)"><rect x="0" y="0" width="360" height="30" fill="#fff"/>
+              <rect x="16" y="11" width="90" height="6" rx="3" fill="#3a4150"/><rect x="130" y="11" width="40" height="6" rx="3" fill="#8a93a3"/><rect x="220" y="11" width="34" height="6" rx="3" fill="#8a93a3"/><rect x="300" y="11" width="44" height="6" rx="3" fill="#16a34a"/></g>
+            <g transform="translate(0,90)"><rect x="0" y="0" width="360" height="30" fill="#fafbfc"/>
+              <rect x="16" y="11" width="72" height="6" rx="3" fill="#3a4150"/><rect x="130" y="11" width="40" height="6" rx="3" fill="#8a93a3"/><rect x="220" y="11" width="34" height="6" rx="3" fill="#8a93a3"/><rect x="300" y="11" width="42" height="6" rx="3" fill="#16a34a"/></g>
+            <!-- Summenzeile -->
+            <g transform="translate(0,120)"><rect x="0" y="0" width="360" height="30" fill="#f0fdf4"/>
+              <rect x="16" y="11" width="50" height="7" rx="3.5" fill="#15803d"/><rect x="300" y="10" width="50" height="9" rx="4" fill="#16a34a"/></g>
+          </g>
+        </g>
+        <!-- Download-Badge -->
+        <g transform="translate(310,250)">
+          <rect x="0" y="0" width="96" height="52" rx="12" fill="#4934d4"/>
+          <path d="M24 16v16m0 0l-6-6m6 6l6-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="42" y="18" width="42" height="6" rx="3" fill="#fff" opacity="0.95"/>
+          <rect x="42" y="30" width="30" height="5" rx="2.5" fill="#fff" opacity="0.6"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Zeile 3: Berichte (Illustration) -->
+  <div class="showcase-row">
+    <div class="showcase-text">
+      <span class="tag">Auswertungen</span>
+      <h3>Sehen Sie, wohin Ihr Geld fließt.</h3>
+      <p>Übersichtliche Diagramme zeigen Ihre Ausgaben nach Kategorie und Zeitraum. So behalten Sie Kraftstoff, Material und Einkäufe immer im Blick.</p>
+      <ul class="showcase-checks">
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Monats-, Quartals- und Jahresansicht</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ausgaben nach Kategorie aufgeschlüsselt</li>
+        <li><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#efecfd"/><path d="M6 10l2.5 2.5L14 7" stroke="#4934d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Steuer-Rücklage auf einen Blick</li>
+      </ul>
+    </div>
+    <div class="showcase-visual">
+      <svg viewBox="0 0 440 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;filter:drop-shadow(0 20px 40px rgba(73,52,212,.16))">
+        <rect width="440" height="340" rx="20" fill="#f6f5fe"/>
+        <!-- Balkendiagramm-Karte -->
+        <g transform="translate(36,40)">
+          <rect x="0" y="0" width="220" height="180" rx="14" fill="#fff" stroke="#e5e2f5" stroke-width="1.5"/>
+          <rect x="18" y="18" width="90" height="9" rx="4" fill="#2d2266"/>
+          <rect x="18" y="34" width="54" height="6" rx="3" fill="#c9c3ea"/>
+          <!-- Balken -->
+          <g transform="translate(22,150)">
+            <rect x="0" y="-58" width="26" height="58" rx="5" fill="#c9c3ea"/>
+            <rect x="40" y="-88" width="26" height="88" rx="5" fill="#4934d4"/>
+            <rect x="80" y="-44" width="26" height="44" rx="5" fill="#c9c3ea"/>
+            <rect x="120" y="-72" width="26" height="72" rx="5" fill="#6b5ae0"/>
+            <rect x="160" y="-30" width="26" height="30" rx="5" fill="#c9c3ea"/>
+          </g>
+        </g>
+        <!-- Donut-Karte -->
+        <g transform="translate(272,40)">
+          <rect x="0" y="0" width="132" height="180" rx="14" fill="#fff" stroke="#e5e2f5" stroke-width="1.5"/>
+          <rect x="18" y="18" width="70" height="9" rx="4" fill="#2d2266"/>
+          <g transform="translate(66,95)">
+            <circle cx="0" cy="0" r="40" fill="none" stroke="#efecfd" stroke-width="16"/>
+            <circle cx="0" cy="0" r="40" fill="none" stroke="#4934d4" stroke-width="16" stroke-dasharray="120 251" stroke-linecap="round" transform="rotate(-90)"/>
+            <circle cx="0" cy="0" r="40" fill="none" stroke="#6b5ae0" stroke-width="16" stroke-dasharray="70 251" stroke-dashoffset="-120" stroke-linecap="round" transform="rotate(-90)"/>
+          </g>
+          <g transform="translate(18,150)">
+            <circle cx="4" cy="4" r="4" fill="#4934d4"/><rect x="14" y="1" width="30" height="6" rx="3" fill="#8a93a3"/>
+            <circle cx="66" cy="4" r="4" fill="#6b5ae0"/><rect x="76" y="1" width="30" height="6" rx="3" fill="#8a93a3"/>
+          </g>
+        </g>
+        <!-- Kennzahl-Karte -->
+        <g transform="translate(36,238)">
+          <rect x="0" y="0" width="368" height="62" rx="14" fill="#1a1440"/>
+          <rect x="22" y="18" width="80" height="7" rx="3.5" fill="#8a80d0"/>
+          <rect x="22" y="32" width="120" height="14" rx="5" fill="#fff"/>
+          <g transform="translate(250,20)">
+            <rect x="0" y="0" width="96" height="24" rx="12" fill="#4934d4"/>
+            <path d="M14 14l5-6 5 4 6-8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="40" y="8" width="44" height="7" rx="3.5" fill="#fff" opacity="0.9"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══ Vertrauens-Streifen ══ -->
+<section class="trust-strip">
+  <div class="trust-inner trust-three">
+    <div><div class="ti-num">50.000+</div><div class="ti-lbl">Belege verarbeitet</div></div>
+    <div><div class="ti-num">2.400+</div><div class="ti-lbl">Unternehmen vertrauen uns</div></div>
+    <div><div class="ti-num">99,2%</div><div class="ti-lbl">Erkennungsgenauigkeit</div></div>
+  </div>
+</section>
+
+<!-- PRICING-MARKER -->
+<section class="section" id="pricing">
+  <div class="section-header"><span class="tag">Preise</span><h2>Transparent &amp; fair</h2><p>Alle Preise zzgl. 19% MwSt.</p></div>
+  <div class="billing-toggle">
+    <button class="toggle-btn active" id="btn-monthly" onclick="setBilling('monthly')">Monatlich</button>
+    <button class="toggle-btn" id="btn-yearly" onclick="setBilling('yearly')">
+      Jährlich
+    </button>
+  </div>
+  {% if discount %}
+  <div class="rabatt-wrap">
+    <div class="rabatt-badge">
+      &minus;{{ discount.percent }}&nbsp;% Rabatt
+      {% if discount.label %}<span class="bis">&middot; {{ discount.label }}</span>{% endif %}
+      {% if discount.until %}<span class="bis">&middot; nur bis {{ discount.until[8:10] }}.{{ discount.until[5:7] }}.{{ discount.until[0:4] }}</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="pricing-grid">
+    <div class="plan-card">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price" id="price-starter">{% if discount %}<span class="old-price">{{ ('%.2f'|format(pricing.starter.m_old)).replace('.',',') }}&nbsp;&#8364;</span>{% endif %}&#8364;{{ pricing.starter.m_price|int }}<span>,{{ ('%.2f'|format(pricing.starter.m_price)).split('.')[1] }}</span></div>
+      <div class="plan-sub" id="sub-starter">pro Monat &middot; zzgl. 19% MwSt.</div>
+      <div class="plan-receipts" id="receipts-starter">{{ pricing.starter.m_label }}</div>
+      <ul>{% for t in plan_texts.starter %}<li>{{ t }}</li>{% endfor %}</ul>
+      <button class="btn-primary" onclick="startCheckout('starter')">Jetzt abonnieren</button>
+    </div>
+    <div class="plan-card featured">
+      <div class="plan-badge">Beliebteste Wahl</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price" id="price-pro">{% if discount %}<span class="old-price">{{ ('%.2f'|format(pricing.pro.m_old)).replace('.',',') }}&nbsp;&#8364;</span>{% endif %}&#8364;{{ pricing.pro.m_price|int }}<span>,{{ ('%.2f'|format(pricing.pro.m_price)).split('.')[1] }}</span></div>
+      <div class="plan-sub" id="sub-pro">pro Monat &middot; zzgl. 19% MwSt.</div>
+      <div class="plan-receipts" id="receipts-pro">{{ pricing.pro.m_label }}</div>
+      <ul>{% for t in plan_texts.pro %}<li>{{ t }}</li>{% endfor %}</ul>
+      <button class="btn-primary" onclick="startCheckout('pro')">Jetzt abonnieren</button>
+    </div>
+    <div class="plan-card">
+      <div class="plan-name">Business</div>
+      <div class="plan-price" id="price-business">{% if discount %}<span class="old-price">{{ ('%.2f'|format(pricing.business.m_old)).replace('.',',') }}&nbsp;&#8364;</span>{% endif %}&#8364;{{ pricing.business.m_price|int }}<span>,{{ ('%.2f'|format(pricing.business.m_price)).split('.')[1] }}</span></div>
+      <div class="plan-sub" id="sub-business">pro Monat &middot; zzgl. 19% MwSt.</div>
+      <div class="plan-receipts" id="receipts-business">{{ pricing.business.m_label }}</div>
+      <ul>{% for t in plan_texts.business %}<li>{{ t }}</li>{% endfor %}</ul>
+      <button class="btn-primary" onclick="startCheckout('business')">Jetzt abonnieren</button>
+    </div>
+  </div>
+</section>
+
+<section class="testimonials-section">
+  <div class="section-header"><span class="tag">Bewertungen</span><h2>Was unsere Kunden sagen</h2></div>
+  <div class="testimonials-grid">
+    <div class="t-card"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>"RECEIPTscann hat unsere Buchhaltungsvorbereitung revolutioniert. Was früher 2 Stunden dauerte, erledigen wir jetzt in 10 Minuten."</p><div class="t-author"><div class="t-avatar" style="background:#4934d4">MK</div><div><strong>Markus Koch</strong><span>Koch Transporte GmbH</span></div></div></div>
+    <div class="t-card"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>"Die Erkennung ist unglaublich genau. Selbst schlecht fotografierte Belege werden korrekt ausgelesen."</p><div class="t-author"><div class="t-avatar" style="background:#10b981">SB</div><div><strong>Sandra Bauer</strong><span>Autohaus Bauer</span></div></div></div>
+    <div class="t-card"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>"Der Excel-Export spart uns monatlich enorm viel Zeit. Auf dem Handy perfekt nutzbar."</p><div class="t-author"><div class="t-avatar" style="background:#f59e0b">TM</div><div><strong>Thomas Müller</strong><span>TM Elektrotechnik</span></div></div></div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="section-header"><span class="tag">FAQ</span><h2>Häufig gestellte Fragen</h2></div>
+  <div class="faq-list">
+    <div class="faq-item"><div class="faq-q">Wie genau ist die Belegerkennung? <span>&#9660;</span></div><div class="faq-a">Die Erkennung erreicht über 99% Genauigkeit – Ihre Belege sind zu 99% vorbereitet. Bei Unklarheiten können Sie Daten manuell korrigieren.</div></div>
+    <div class="faq-item"><div class="faq-q">Welche Dateiformate werden unterstützt? <span>&#9660;</span></div><div class="faq-a">JPG, PNG, HEIC und PDF. Direkt fotografieren oder aus der Mediathek hochladen.</div></div>
+    <div class="faq-item"><div class="faq-q">Kann ich mein Abo jederzeit kündigen? <span>&#9660;</span></div><div class="faq-a">Ja, jederzeit in den Einstellungen. Das Abo endet zum Ende des Abrechnungszeitraums.</div></div>
+    <div class="faq-item"><div class="faq-q">Wie funktioniert die Zahlung? <span>&#9660;</span></div><div class="faq-a">Zahlung über Stripe – sicher mit Kreditkarte, SEPA oder anderen Methoden. Nach der Registrierung werden Sie direkt zur Zahlung weitergeleitet.</div></div>
+    <div class="faq-item"><div class="faq-q">Sind meine Daten sicher? <span>&#9660;</span></div><div class="faq-a">Alle Daten werden verschlüsselt und sicher gespeichert.</div></div>
+  </div>
+</section>
+
+<!-- ══ App herunterladen ══ -->
+<section class="section download-section" id="download">
+  <div class="dl-inner">
+    <div class="dl-text">
+      <span class="tag">App für Handy &amp; PC</span>
+      <h2>RECEIPTscann als App</h2>
+      <p>Installieren Sie RECEIPTscann direkt auf Ihrem Handy oder PC – ohne App Store,
+         ohne Anmeldung bei Google oder Apple. Die App startet im Vollbild mit eigenem
+         Symbol auf dem Startbildschirm.</p>
+      <ul class="dl-vorteile">
+        <li>Startet sofort – kein Browser, keine Adressleiste</li>
+        <li>Eigenes App-Symbol auf dem Startbildschirm</li>
+        <li>Funktioniert auf Android, Windows und Mac</li>
+        <li>Kostenlos – keine zusätzlichen Gebühren</li>
+      </ul>
+
+      <div class="dl-buttons">
+        {% if windows_download %}
+        <a class="btn-primary btn-xl" href="/download/windows">
+          <svg viewBox="0 0 24 24" fill="currentColor" style="width:19px;height:19px;margin-right:9px;vertical-align:-3px"><path d="M3 5.5l7.5-1v7H3v-6zM11.5 4.3L21 3v8.5h-9.5v-7.2zM3 12.5h7.5v7L3 18.5v-6zM11.5 12.5H21V21l-9.5-1.3v-7.2z"/></svg>
+          Für Windows herunterladen
+        </a>
+        <button class="btn-secondary btn-xl" onclick="appInstallieren()">Auf Handy installieren</button>
+        {% else %}
+        <button class="btn-primary btn-xl" id="dl-install" onclick="appInstallieren()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;margin-right:9px;vertical-align:-4px"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          App herunterladen
+        </button>
+        {% endif %}
+        <button class="btn-secondary btn-xl" onclick="anleitungZeigen()">Anleitung ansehen</button>
+      </div>
+      <p class="dl-hinweis" id="dl-hinweis"></p>
+    </div>
+
+    <div class="dl-visual">
+      <div class="dl-phone">
+        <div class="dl-phone-screen">
+          <div class="dl-app-icon">
+            <img src="/static/icons/icon-192.png" alt="RECEIPTscann App-Symbol" width="74" height="74">
+          </div>
+          <div class="dl-app-name">RECEIPTscann</div>
+          <div class="dl-app-sub">Belege &amp; Buchhaltung</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Anleitung: wie installiere ich die App? -->
+<div class="dl-modal" id="dl-modal" onclick="if(event.target===this)anleitungSchliessen()">
+  <div class="dl-modal-box">
+    <button class="dl-modal-x" onclick="anleitungSchliessen()" aria-label="Schließen">&times;</button>
+    <h3>App installieren</h3>
+
+    <div class="dl-tabs">
+      <button class="dl-tab active" data-os="android" onclick="dlTab(this)">Android</button>
+      <button class="dl-tab" data-os="iphone" onclick="dlTab(this)">iPhone</button>
+      <button class="dl-tab" data-os="pc" onclick="dlTab(this)">PC / Mac</button>
+    </div>
+
+    <div class="dl-schritte" id="dl-android">
+      <ol>
+        <li>Diese Seite in <strong>Chrome</strong> oder <strong>Samsung Internet</strong> öffnen</li>
+        <li>Oben auf <strong>App herunterladen</strong> tippen<br>
+            <span class="dl-alt">Erscheint kein Hinweis: Menü <strong>⋮</strong> → <strong>App installieren</strong></span></li>
+        <li>Mit <strong>Installieren</strong> bestätigen</li>
+        <li>Fertig – das Symbol liegt auf Ihrem Startbildschirm</li>
+      </ol>
+    </div>
+
+    <div class="dl-schritte" id="dl-iphone" style="display:none">
+      <ol>
+        <li>Diese Seite in <strong>Safari</strong> öffnen (wichtig: nicht Chrome)</li>
+        <li>Unten auf das <strong>Teilen-Symbol</strong> tippen (Quadrat mit Pfeil nach oben)</li>
+        <li>Nach unten scrollen zu <strong>Zum Home-Bildschirm</strong></li>
+        <li>Auf <strong>Hinzufügen</strong> tippen – fertig</li>
+      </ol>
+    </div>
+
+    <div class="dl-schritte" id="dl-pc" style="display:none">
+      <ol>
+        <li>Diese Seite in <strong>Chrome</strong> oder <strong>Edge</strong> öffnen</li>
+        <li>Oben auf <strong>App herunterladen</strong> klicken<br>
+            <span class="dl-alt">Alternativ: Symbol in der Adressleiste rechts (Bildschirm mit Pfeil)</span></li>
+        <li>Mit <strong>Installieren</strong> bestätigen</li>
+        <li>RECEIPTscann öffnet sich als eigenes Fenster</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand"><div class="logo" style="color:#fff"><div class="logo-icon"><svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.8"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>RECEIPTscann</div><p>Die intelligente Belegverwaltung für moderne Unternehmen.</p></div>
+    <div class="footer-links"><h4>Produkt</h4><a href="#features">Funktionen</a><a href="#pricing">Preise</a><a href="#faq">FAQ</a></div>
+    <div class="footer-links"><h4>Unternehmen</h4><a href="#">Über uns</a><a href="#">Partner</a></div>
+    <div class="footer-links"><h4>Support</h4><a href="mailto:receiptscann@gmail.com">receiptscann@gmail.com</a><a href="tel:+4915781225065">+49 1578 1225065</a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum</a></div>
+  </div>
+  <div class="footer-bottom"><p>&#169; 2025 RECEIPTscann. Alle Rechte vorbehalten.</p><p>Made in Deutschland</p></div>
+</footer>
+
+<script>
+var currentBilling = 'monthly';
+function _euro(n){var s=n.toFixed(2).split('.');return '€'+s[0]+'<span>,'+s[1]+'</span>';}
+/* Rabatt: alter Preis durchgestrichen davor */
+var HAS_DISCOUNT = {{ 'true' if discount else 'false' }};
+function _old(n){ return '<span class="old-price">'+n.toFixed(2).replace('.',',')+'&nbsp;€</span>'; }
+function _priceHtml(neu, alt){
+  return (HAS_DISCOUNT && alt > neu ? _old(alt) : '') + _euro(neu);
+}
+var P = {
+  starter:  {m:{{ pricing.starter.m_price }}, y:{{ pricing.starter.y_price }}, ml:{{ pricing.starter.m_limit }}, yl:{{ pricing.starter.y_limit }}, mo:{{ pricing.starter.m_old }}, yo:{{ pricing.starter.y_old }}},
+  pro:      {m:{{ pricing.pro.m_price }},     y:{{ pricing.pro.y_price }},     ml:{{ pricing.pro.m_limit }},     yl:{{ pricing.pro.y_limit }},     mo:{{ pricing.pro.m_old }},     yo:{{ pricing.pro.y_old }}},
+  business: {m:{{ pricing.business.m_price }},y:{{ pricing.business.y_price }},ml:{{ pricing.business.m_limit }},yl:{{ pricing.business.y_limit }},mo:{{ pricing.business.m_old }},yo:{{ pricing.business.y_old }}}
+};
+function _mEquiv(y){return _euro(y/12);}
+var prices = {
+  monthly: {starter:_priceHtml(P.starter.m, P.starter.mo), pro:_priceHtml(P.pro.m, P.pro.mo), business:_priceHtml(P.business.m, P.business.mo)},
+  yearly:  {starter:_priceHtml(P.starter.y/12, P.starter.yo/12), pro:_priceHtml(P.pro.y/12, P.pro.yo/12), business:_priceHtml(P.business.y/12, P.business.yo/12)}
+};
+function _de(n){return n.toLocaleString('de-DE');}
+var yearlyTotal = {starter:P.starter.y.toFixed(2).replace('.',','), pro:P.pro.y.toFixed(2).replace('.',','), business:P.business.y.toFixed(2).replace('.',',')};
+var receiptCounts = {
+  monthly: {starter:_de(P.starter.ml), pro:_de(P.pro.ml), business:_de(P.business.ml)},
+  yearly:  {starter:_de(P.starter.yl), pro:_de(P.pro.yl), business:_de(P.business.yl)}
+};
+
+function _limitLabel(n, mode){
+  if (n >= 999999) return 'Unbegrenzt Belege';
+  return _de(n) + ' Belege / ' + (mode === 'yearly' ? 'Jahr' : 'Monat');
+}
+function setBilling(mode) {
+  currentBilling = mode;
+  document.getElementById('btn-monthly').classList.toggle('active', mode==='monthly');
+  document.getElementById('btn-yearly').classList.toggle('active', mode==='yearly');
+  document.getElementById('price-starter').innerHTML  = prices[mode].starter;
+  document.getElementById('price-pro').innerHTML      = prices[mode].pro;
+  document.getElementById('price-business').innerHTML = prices[mode].business;
+  // Beleg-Zahlen (kann "Unbegrenzt Belege" sein)
+  document.getElementById('receipts-starter').textContent  = _limitLabel(mode==='yearly' ? P.starter.yl  : P.starter.ml,  mode);
+  document.getElementById('receipts-pro').textContent      = _limitLabel(mode==='yearly' ? P.pro.yl      : P.pro.ml,      mode);
+  document.getElementById('receipts-business').textContent = _limitLabel(mode==='yearly' ? P.business.yl : P.business.ml, mode);
+  // Untertext – Jahrespreis kommt aus dem Panel, NICHT fest einprogrammiert
+  if (mode==='yearly') {
+    document.getElementById('sub-starter').innerHTML  = 'pro Monat · Jahrespreis <strong>' + yearlyTotal.starter  + ' €</strong> · zzgl. MwSt.';
+    document.getElementById('sub-pro').innerHTML      = 'pro Monat · Jahrespreis <strong>' + yearlyTotal.pro      + ' €</strong> · zzgl. MwSt.';
+    document.getElementById('sub-business').innerHTML = 'pro Monat · Jahrespreis <strong>' + yearlyTotal.business + ' €</strong> · zzgl. MwSt.';
+  } else {
+    document.getElementById('sub-starter').textContent  = 'pro Monat · zzgl. 19% MwSt.';
+    document.getElementById('sub-pro').textContent      = 'pro Monat · zzgl. 19% MwSt.';
+    document.getElementById('sub-business').textContent = 'pro Monat · zzgl. 19% MwSt.';
+  }
+}
+
+function startCheckout(plan) {
+  // Nicht direkt zur Zahlung! Ohne Konto weiß niemand, wem das Abo gehört.
+  // Erst registrieren – die Zahlung startet danach automatisch.
+  window.location.href = '/login?tab=register&plan=' + encodeURIComponent(plan)
+                       + '&billing=' + encodeURIComponent(currentBilling);
+}
+
+document.querySelectorAll('.faq-q').forEach(function(q){ q.addEventListener('click', function(){ this.parentElement.classList.toggle('open'); }); });
+document.querySelectorAll('a[href^="#"]').forEach(function(a){ a.addEventListener('click', function(e){ var t=document.querySelector(this.getAttribute('href')); if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth'});} }); });
+
+/* Werbe-Bilder beim Scrollen einblenden */
+(function(){
+  var rows = document.querySelectorAll('.showcase-row');
+  if (!rows.length) return;
+  if (!('IntersectionObserver' in window)) {
+    rows.forEach(function(r){ r.classList.add('in-view'); });
+    return;
+  }
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('in-view'); obs.unobserve(en.target); }
+    });
+  }, {threshold:0.2});
+  rows.forEach(function(r){ obs.observe(r); });
+})();
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+
+/* ── App-Download ─────────────────────────────────────────── */
+var installEreignis = null;
+
+// Android/Chrome meldet, dass die App installiert werden kann
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  installEreignis = e;
+  var hinweis = document.getElementById('dl-hinweis');
+  if (hinweis) hinweis.textContent = '';
+});
+
+// Schon installiert? Dann Knopf umbauen.
+window.addEventListener('appinstalled', function () {
+  installEreignis = null;
+  var knopf = document.getElementById('dl-install');
+  if (knopf) { knopf.textContent = 'App ist installiert ✓'; knopf.disabled = true; }
+});
+
+function istInstalliert() {
+  return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+}
+
+/* Läuft die installierte App? Dann nie die Werbe-Startseite zeigen.
+   Wer schon angemeldet ist, landet über /dashboard automatisch dort;
+   wer nicht, sieht die Anmeldung mit den Abos (Registrieren-Tab). */
+if (istInstalliert() && window.location.pathname === '/') {
+  window.location.replace('/dashboard');
+}
+
+function geraetErkennen() {
+  var ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iphone';
+  if (/Android/i.test(ua)) return 'android';
+  return 'pc';
+}
+
+function appInstallieren() {
+  // Schon als App geöffnet?
+  if (istInstalliert()) {
+    meldungZeigen('RECEIPTscann ist bereits als App installiert.');
+    return;
+  }
+  // Fall 1: Der Browser kann direkt installieren (Android/Chrome/Edge/Samsung)
+  if (installEreignis) {
+    installEreignis.prompt();
+    installEreignis.userChoice.then(function (wahl) {
+      if (wahl && wahl.outcome === 'accepted') {
+        meldungZeigen('Wird installiert … das Symbol erscheint gleich auf Ihrem Startbildschirm.');
+      }
+      installEreignis = null;
+    });
+    return;
+  }
+  // Fall 2: iPhone – dort geht es nur von Hand über Safari
+  if (geraetErkennen() === 'iphone') {
+    anleitungZeigen();
+    return;
+  }
+  // Fall 3: Android/PC, aber der Browser hat das Angebot noch nicht bereit
+  //         (passiert in den ersten Sekunden oder wenn schon installiert)
+  meldungZeigen('Tippen Sie im Browser-Menü (⋮) auf „App installieren" – oder sehen Sie die Anleitung.');
+  setTimeout(anleitungZeigen, 400);
+}
+
+// Kleine Hinweis-Sprechblase unter den Knöpfen
+function meldungZeigen(text) {
+  var el = document.getElementById('dl-hinweis');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('dl-hinweis-aktiv');
+  clearTimeout(window._dlHinweisTimer);
+  window._dlHinweisTimer = setTimeout(function () {
+    el.classList.remove('dl-hinweis-aktiv');
+  }, 6000);
+}
+
+function anleitungZeigen() {
+  var modal = document.getElementById('dl-modal');
+  if (!modal) return;
+  // Passenden Reiter für das erkannte Gerät vorwählen
+  var os = geraetErkennen();
+  var tab = document.querySelector('.dl-tab[data-os="' + os + '"]');
+  if (tab) dlTab(tab);
+  modal.classList.add('offen');
+  document.body.style.overflow = 'hidden';
+}
+
+function anleitungSchliessen() {
+  var modal = document.getElementById('dl-modal');
+  if (modal) modal.classList.remove('offen');
+  document.body.style.overflow = '';
+}
+
+function dlTab(btn) {
+  document.querySelectorAll('.dl-tab').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  ['android', 'iphone', 'pc'].forEach(function (os) {
+    var el = document.getElementById('dl-' + os);
+    if (el) el.style.display = (os === btn.dataset.os) ? 'block' : 'none';
+  });
+}
+
+// Beim Laden: Zustand prüfen und Hinweis setzen
+document.addEventListener('DOMContentLoaded', function () {
+  var knopf  = document.getElementById('dl-install');
+  var hinweis = document.getElementById('dl-hinweis');
+  if (!knopf) return;
+
+  if (istInstalliert()) {
+    knopf.textContent = 'App ist bereits installiert ✓';
+    knopf.disabled = true;
+    if (hinweis) hinweis.textContent = 'Sie nutzen RECEIPTscann bereits als App.';
+    return;
+  }
+  var os = geraetErkennen();
+  if (hinweis) {
+    if (os === 'iphone') {
+      hinweis.textContent = 'Auf dem iPhone: Safari öffnen → Teilen → „Zum Home-Bildschirm".';
+    } else {
+      hinweis.textContent = 'Klappt nichts? Die Anleitung zeigt den Weg für Ihr Gerät.';
+    }
+  }
+});
+
+// Esc schließt die Anleitung
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') anleitungSchliessen();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin – RECEIPTscann</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/favicon.png">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  .nav-btn { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; cursor:pointer !important; color:#64748b; font-weight:500; font-size:14px; transition:.2s; margin-bottom:4px; width:100%; background:none; border:none; text-align:left; font-family:inherit; }
+  .nav-btn:hover { background:#f1f5f9; color:#1e293b; }
+  .nav-btn.active { background:#efecfd; color:#4934d4; font-weight:600; }
+  .nav-btn.danger { color:#ef4444; }
+  .nav-btn.danger:hover { background:rgba(239,68,68,.08); }
+.tkt-filter{font-size:12.5px;padding:6px 13px;border:1.5px solid #e2e8f0;background:#fff;border-radius:8px;cursor:pointer;color:#64748b;font-weight:600;}
+.tkt-filter.active{background:#4934d4;color:#fff;border-color:#4934d4;}
+</style>
+  <script src="/static/js/ui.js"></script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#4934d4">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/favicon.png">
+</head>
+<body class="app-body">
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">
+      <div class="logo-icon sm" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">
+        <svg viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="16" height="16" rx="4" stroke="#fff" stroke-width="1.8"/><path d="M7 9h8M7 13h5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <span style="font-size:15px;font-weight:700">RECEIPTscann
+        {% if user.role == 'superadmin' %}<span class="role-badge super">SUPER</span>{% else %}<span class="role-badge admin-b">ADMIN</span>{% endif %}
+      </span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <p class="nav-section">{% if is_support_only %}Support{% else %}Admin{% endif %}</p>
+    {% if not is_support_only %}
+    <button class="nav-btn active" id="nav-overview"      onclick="showAdmin('overview',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      Übersicht
+    </button>
+    <button class="nav-btn" id="nav-users"           onclick="showAdmin('users',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M2 17c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 5a2 2 0 110 4M18 17c0-2.2-1.3-4-3-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Benutzer
+    </button>
+    <button class="nav-btn" id="nav-subscriptions"   onclick="showAdmin('subscriptions',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><rect x="2" y="5" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M2 9h16M6 13h2M10 13h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Abonnements
+    </button>
+    <button class="nav-btn" id="nav-messages"        onclick="showAdmin('messages',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M3 4h14a1 1 0 011 1v9a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6"/><path d="M2 5l8 6 8-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Nachrichten
+    </button>
+    {% endif %}
+    <button class="nav-btn{% if is_support_only %} active{% endif %}" id="nav-support"         onclick="showAdmin('support',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M4 15v-5a6 6 0 0112 0v5M3 13h2v3H3a1 1 0 01-1-1v-1a1 1 0 011-1zM15 13h2a1 1 0 011 1v1a1 1 0 01-1 1h-2v-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Support
+      <span id="ticket-badge" style="display:none;background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;margin-left:auto;padding:0 5px"></span>
+    </button>
+    {% if user.role == 'superadmin' %}
+    <p class="nav-section">Superadmin</p>
+    <button class="nav-btn" id="nav-roles"           onclick="showAdmin('roles',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M10 2L4 6v5c0 4 2.7 7.7 6 9 3.3-1.3 6-5 6-9V6L10 2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      Rollen
+    </button>
+    <button class="nav-btn" id="nav-income"          onclick="showAdmin('income',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M4 16V11M7 16V8M10 16V10M13 16V5M16 16V3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Einnahmen
+    </button>
+    <button class="nav-btn" id="nav-pricing"        onclick="showAdmin('pricing',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M10 2v16M6 5h6a2.5 2.5 0 010 5H8a2.5 2.5 0 000 5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Preise
+    </button>
+    <button class="nav-btn" id="nav-licenses"        onclick="showAdmin('licenses',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h6M7 11h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Lizenzen
+    </button>
+    <button class="nav-btn" id="nav-security"        onclick="showAdmin('security',this)">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M10 2L4 5v5c0 3.9 2.6 7.3 6 8 3.4-.7 6-4.1 6-8V5l-6-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v3M10 13.5v.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Sicherheit
+    </button>
+    {% endif %}
+    <p class="nav-section">Konto</p>
+    <button class="nav-btn"                          onclick="window.location.href='/dashboard'">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M5 3h9l3 3v11a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h6M7 11h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Zur App (Belege scannen)
+    </button>
+    <button class="nav-btn danger"                   onclick="window.location.href='/logout'">
+      <svg viewBox="0 0 20 20" fill="none" class="nav-icon"><path d="M13 3h3a1 1 0 011 1v12a1 1 0 01-1 1h-3M8 14l4-4-4-4M12 10H3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Abmelden
+    </button>
+  </nav>
+</aside>
+
+<main class="main-content">
+  <header class="topbar">
+    <h1 class="page-title" id="admin-title">Admin-Übersicht</h1>
+    <div class="topbar-right">
+      <div class="user-badge">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">
+          {{ (user.name or 'AD')[:2].upper() }}
+        </div>
+        <div>
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-role" style="color:#6366f1">{{ user.role|capitalize }}</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section id="a-overview">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Registrierte Nutzer</div><div class="stat-val">{{ all_users|length }}</div></div>
+      <div class="stat-card"><div class="stat-label">Aktive Abos</div><div class="stat-val">{{ all_users.values()|rejectattr('role','eq','employee')|selectattr('plan','ne','cancelled')|list|length }}</div></div>
+      <div class="stat-card"><div class="stat-label">Gescannte Belege</div><div class="stat-val" id="total-receipts">...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Registrierte Nutzer</span></div>
+      <table>
+        <thead><tr><th>E-Mail</th><th>Name</th><th>Plan</th><th>Erstellt</th></tr></thead>
+        <tbody>
+          {% for email, u in all_users.items() %}
+          <tr>
+            <td>{{ email }}</td>
+            <td>{{ u.name }}</td>
+            <td><span class="badge badge-info">{{ u.plan|capitalize }}</span></td>
+            <td>{{ u.created[:10] if u.created else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-state">Noch keine Nutzer.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- USERS -->
+  <section id="a-users" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Kunden verwalten</span>
+        <span id="user-count" style="font-size:12.5px;color:#64748b;margin-left:10px"></span>
+        <input type="text" placeholder="Name oder E-Mail suchen..." id="user-search" oninput="filterUsers()" style="margin-left:auto;padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;width:220px;outline:none">
+      </div>
+      <div style="padding:12px 20px;border-bottom:1px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="ufilter active" data-f="alle"       onclick="setUserFilter(this)">Alle</button>
+        <button class="ufilter"        data-f="aktiv"      onclick="setUserFilter(this)">Aktiv</button>
+        <button class="ufilter"        data-f="gesperrt"   onclick="setUserFilter(this)">Gesperrt</button>
+        <button class="ufilter"        data-f="lizenz"     onclick="setUserFilter(this)">Lizenz</button>
+        <button class="ufilter"        data-f="mitarbeiter" onclick="setUserFilter(this)">Mitarbeiter</button>
+        <button class="ufilter"        data-f="fast_voll"  onclick="setUserFilter(this)">Limit fast voll</button>
+      </div>
+      <div style="overflow-x:auto">
+      <table id="users-table">
+        <thead><tr><th>Name</th><th>E-Mail</th><th>Plan</th><th>Verbrauch</th><th>Letzter Login</th><th>Status</th><th>Aktionen</th></tr></thead>
+        <tbody>
+          {% for email, u in all_users.items() %}
+          {% set genutzt = u.receipts_used or 0 %}
+          {% set limit = u.receipts_limit or 0 %}
+          {% set prozent = ((genutzt / limit * 100) if limit and limit < 900000 else 0)|round|int %}
+          <tr data-email="{{ email }}" data-name="{{ u.name|lower }}"
+              data-status="{{ 'gesperrt' if u.get('banned') else 'aktiv' }}"
+              data-billing="{{ u.billing or '' }}"
+              data-voll="{{ '1' if prozent >= 80 else '0' }}"
+              {% if u.role == 'employee' %}data-employee="1" data-boss="{{ u.boss }}"{% endif %}>
+            <td>
+              <strong>{{ u.name }}</strong>
+              {% if u.role == 'employee' %}<br><span class="badge badge-cat" style="font-size:10px">Mitarbeiter</span>{% endif %}
+              {% if u.role in ('admin','superadmin','support') %}<br><span class="badge {{ 'badge-super' if u.role=='superadmin' else 'badge-warning' }}" style="font-size:10px">{{ u.role|capitalize }}</span>{% endif %}
+              {% if u.last_country %}<br><span style="font-size:11px;color:#94a3b8">{{ u.last_city }}{% if u.last_city and u.last_country %}, {% endif %}{{ u.last_country }}</span>{% endif %}
+            </td>
+            <td style="font-size:13px">{{ email }}{% if u.phone %}<br><span style="font-size:11.5px;color:#94a3b8">{{ u.phone }}</span>{% endif %}</td>
+            <td>
+              {% if u.role == 'employee' %}
+                <span style="font-size:12px;color:#64748b">bei {{ all_users[u.boss].name if u.boss in all_users else u.boss }}</span>
+              {% else %}
+                <span class="badge badge-info">{{ u.plan|capitalize }}</span>
+                <br><span style="font-size:11px;color:#94a3b8">{{ 'Lizenz' if u.billing=='license' else ('Jährlich' if u.billing=='yearly' else 'Monatlich') }}</span>
+              {% endif %}
+            </td>
+            <td style="min-width:120px">
+              {% if limit and limit < 900000 %}
+                <div style="font-size:12.5px;font-weight:600;color:#334155">{{ genutzt }} / {{ limit }}</div>
+                <div style="height:5px;background:#eef1f6;border-radius:3px;margin-top:4px;overflow:hidden">
+                  <div style="height:100%;width:{{ prozent if prozent < 100 else 100 }}%;background:{{ '#dc2626' if prozent >= 95 else ('#ea580c' if prozent >= 80 else '#4934d4') }}"></div>
+                </div>
+              {% else %}
+                <span style="font-size:12.5px;color:#64748b">{{ genutzt }} / unbegrenzt</span>
+              {% endif %}
+            </td>
+            <td style="font-size:12.5px;color:#475569">
+              {{ u.last_login|datum }}
+              <br><span style="font-size:11px;color:#94a3b8">seit {{ u.created|datum }}</span>
+            </td>
+            <td><span class="badge {{ 'badge-danger' if u.get('banned') else 'badge-success' }}">{{ 'Gesperrt' if u.get('banned') else 'Aktiv' }}</span></td>
+            <td style="display:flex;gap:4px;flex-wrap:wrap;min-width:150px">
+              {% if user.role == 'superadmin' %}<button class="btn-sm" style="font-size:11px;background:#4934d4;color:#fff;border-color:#4934d4" onclick="viewUserAll('{{ email }}')">Alles ansehen</button>{% endif %}
+              {% if u.role != 'employee' and user.role in ('admin','superadmin') %}<button class="btn-sm" style="font-size:11px;color:#4934d4;border-color:#4934d4" onclick="openTeamManage('{{ email }}','{{ u.name }}')">Mitarbeiter</button>{% endif %}
+              <button class="btn-sm" style="font-size:11px" onclick="openMailUser('{{ email }}','{{ u.name }}')">E-Mail</button>
+              {% if u.phone %}<a href="tel:{{ u.phone }}" class="btn-sm" style="font-size:11px">Anrufen</a>{% endif %}
+              <button class="btn-sm" style="font-size:11px" onclick="openEditContact('{{ email }}','{{ u.phone or '' }}')">Bearbeiten</button>
+              {% if not u.get('banned') %}
+              <button class="btn-sm" style="font-size:11px;color:#ef4444;border-color:#ef4444" onclick="banUser('{{ email }}')">Sperren</button>
+              {% else %}
+              <button class="btn-sm" style="font-size:11px;color:#10b981;border-color:#10b981" onclick="unbanUser('{{ email }}')">Entsperren</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBSCRIPTIONS -->
+  <section id="a-subscriptions" style="display:none">
+    <div class="stats-grid">
+      {% set s = all_users.values()|selectattr('plan','eq','starter')|list|length %}
+      {% set p = all_users.values()|selectattr('plan','eq','pro')|list|length %}
+      {% set b = all_users.values()|selectattr('plan','eq','business')|list|length %}
+      <div class="stat-card"><div class="stat-label">Starter</div><div class="stat-val">{{ s }}</div></div>
+      <div class="stat-card"><div class="stat-label">Pro</div><div class="stat-val">{{ p }}</div></div>
+      <div class="stat-card"><div class="stat-label">Business</div><div class="stat-val">{{ b }}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Abonnements verwalten</span></div>
+      <table>
+        <thead><tr><th>Nutzer</th><th>Plan</th><th>Belege genutzt</th><th>Limit</th><th>Aktion</th></tr></thead>
+        <tbody>
+          {% for email, u in all_users.items() %}
+          <tr>
+            <td>{{ email }}</td>
+            <td>{{ u.plan|capitalize }}</td>
+            <td>{{ u.receipts_used }}</td>
+            <td>{{ u.receipts_limit }}</td>
+            <td><button class="btn-sm" style="font-size:11px" onclick="cancelSub('{{ email }}')">Stoppen</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- MESSAGES -->
+  <section id="a-messages" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Support-Nachrichten</span></div>
+      <p style="padding:20px;color:#94a3b8;font-size:14px">
+        Support-E-Mail: <a href="mailto:receiptscann@gmail.com" style="color:#4934d4;font-weight:600">receiptscann@gmail.com</a><br>
+        Telefon: <a href="tel:+4915781225065" style="color:#4934d4;font-weight:600">+49 1578 1225065</a>
+      </p>
+    </div>
+  </section>
+
+  {% if user.role == 'superadmin' %}
+  <!-- ROLES -->
+  <section id="a-roles" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Rollen vergeben</span></div>
+      <div style="padding:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">E-Mail</label><input type="email" id="role-email" placeholder="nutzer@firma.de" style="padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;display:block;width:220px"></div>
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Rolle</label>
+          <select id="role-select" style="padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;display:block">
+            <option value="user">Benutzer</option>
+            <option value="support">Support</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="assignRole()">Vergeben</button>
+      </div>
+      <table>
+        <thead><tr><th>Nutzer</th><th>Rolle</th></tr></thead>
+        <tbody>
+          {% for email, u in all_users.items() if u.role in ('admin','support','superadmin') %}
+          <tr><td>{{ email }}</td><td><span class="badge {{ 'badge-super' if u.role=='superadmin' else 'badge-warning' }}">{{ u.role|capitalize }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INCOME -->
+  <section id="a-income" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Einnahmen</span></div>
+      <p style="padding:24px;color:#94a3b8;font-size:14px">Einnahmen-Daten über <a href="https://dashboard.stripe.com" target="_blank" style="color:#4934d4;font-weight:600">Stripe Dashboard</a> einsehen.</p>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="a-pricing" style="display:none">
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-header"><span class="card-title">Rabatt-Aktion</span></div>
+      <div style="padding:20px">
+        <p style="font-size:13px;color:#64748b;margin-bottom:16px">Wenn der Rabatt an ist, zeigt die Startseite den alten Preis durchgestrichen und den neuen Preis daneben. Der Rabatt gilt auch beim Bezahlen.</p>
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:16px">
+          <input type="checkbox" id="dc-active" style="width:18px;height:18px;accent-color:#4934d4;cursor:pointer">
+          <span style="font-weight:600;font-size:14px">Rabatt-Aktion ist aktiv</span>
+          <span id="dc-status" style="font-size:12px;padding:3px 10px;border-radius:999px"></span>
+        </label>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Rabatt in Prozent</label>
+            <input type="number" id="dc-percent" min="0" max="90" step="1" oninput="updateDiscountPreview()" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Gültig bis (optional)</label>
+            <input type="date" id="dc-until" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Text auf dem Abzeichen</label>
+            <input type="text" id="dc-label" maxlength="40" placeholder="z.B. Sommer-Aktion" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:16px">
+          <input type="checkbox" id="dc-newonly" style="width:18px;height:18px;accent-color:#4934d4;cursor:pointer">
+          <span style="font-size:13.5px">Nur für Neukunden (Nutzer ohne aktives Abo)</span>
+        </label>
+
+        <div style="margin-bottom:16px">
+          <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px">Rabatt gilt für</label>
+          <select id="dc-scope" style="width:100%;max-width:280px;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+            <option value="both">Monats- und Jahresabo</option>
+            <option value="monthly">Nur Monatsabo</option>
+            <option value="yearly">Nur Jahresabo</option>
+          </select>
+        </div>
+
+        <div id="dc-preview" style="background:#f7f8fa;border-radius:9px;padding:13px 15px;font-size:13px;color:#475569;margin-bottom:16px"></div>
+
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn-primary" onclick="saveDiscount()">Rabatt speichern</button>
+          <span id="dc-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-header"><span class="card-title">Automatische Bild-Löschung</span></div>
+      <div style="padding:20px">
+        <p style="font-size:13px;color:#64748b;margin-bottom:16px">Spart Speicherplatz: Alte Belegbilder werden nach der eingestellten Frist automatisch gelöscht. <strong>Nur die Bilder</strong> werden entfernt – die erfassten Daten (Betrag, Datum) bleiben erhalten. <strong>Business-Kunden sind ausgenommen.</strong> Kunden werden vorher in der App und per E-Mail gewarnt und können ihre Belege herunterladen.</p>
+
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:16px">
+          <input type="checkbox" id="bc-active" style="width:18px;height:18px;accent-color:#4934d4;cursor:pointer">
+          <span style="font-weight:600;font-size:14px">Automatische Bild-Löschung ist aktiv</span>
+          <span id="bc-status" style="font-size:12px;padding:3px 10px;border-radius:999px"></span>
+        </label>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Bilder löschen nach (Tagen)</label>
+            <input type="number" id="bc-tage" min="7" max="3650" step="1" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Warnung vorher (Tage)</label>
+            <input type="number" id="bc-warn" min="0" max="60" step="1" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn-primary" onclick="saveImageCleanup()">Speichern</button>
+          <span id="bc-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Preise & Limits verwalten</span></div>
+      <div style="padding:20px">
+        <p style="font-size:13px;color:#64748b;margin-bottom:18px">Ändern Sie die Preise (in Euro) und die Beleg-Limits pro Plan. Änderungen erscheinen sofort auf der Startseite und beim Bezahlen.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Plan</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Preis/Monat (€)</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Belege/Monat</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Preis/Jahr (€)</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Belege/Jahr</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Mitarbeiter</th>
+            <th style="text-align:left;padding:10px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Unbegrenzt</th>
+          </tr></thead>
+          <tbody id="pricing-body"></tbody>
+        </table>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:18px">
+          <button class="btn-primary" onclick="savePricing()">Preise speichern</button>
+          <span id="pricing-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-header"><span class="card-title">Zusätzliche Limits (Tag & Mitarbeiter)</span></div>
+      <div style="padding:20px">
+        <p style="font-size:13px;color:#64748b;margin-bottom:16px">Alle Werte: <strong>0 = kein Limit</strong> (unbegrenzt). Diese Limits gelten zusätzlich zum Monats-Limit oben.</p>
+        <div style="overflow-x:auto">
+        <table style="width:100%;min-width:560px;border-collapse:collapse">
+          <thead><tr>
+            <th style="text-align:left;padding:9px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Plan</th>
+            <th style="text-align:left;padding:9px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Belege / Tag<br><span style="font-weight:400;text-transform:none">(ganzes Konto)</span></th>
+            <th style="text-align:left;padding:9px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Mitarbeiter<br><span style="font-weight:400;text-transform:none">Belege/Tag je Person</span></th>
+            <th style="text-align:left;padding:9px 8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Team<br><span style="font-weight:400;text-transform:none">Belege/Tag zusammen</span></th>
+          </tr></thead>
+          <tbody id="extra-body"></tbody>
+        </table>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+          <button class="btn-primary" onclick="saveExtraLimits()">Limits speichern</button>
+          <span id="extra-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="card-header"><span class="card-title">Merkmale je Plan (Texte auf der Startseite)</span></div>
+      <div style="padding:20px">
+        <p style="font-size:13px;color:#64748b;margin-bottom:16px">Eine Zeile = ein Punkt mit Häkchen. Max. 8 Zeilen pro Plan.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:700;color:#0f1729;margin-bottom:5px">Starter</label>
+            <textarea id="pt-starter" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+          </div>
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:700;color:#0f1729;margin-bottom:5px">Pro</label>
+            <textarea id="pt-pro" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+          </div>
+          <div>
+            <label style="display:block;font-size:12.5px;font-weight:700;color:#0f1729;margin-bottom:5px">Business</label>
+            <textarea id="pt-business" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+          <button class="btn-primary" onclick="savePlanTexts()">Texte speichern</button>
+          <span id="pt-msg" style="font-size:13px;color:#10b981;display:none">Gespeichert!</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LICENSES -->
+  <section id="a-security" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Sicherheits-Protokoll</span>
+        <button onclick="loadSecurityLog()" style="margin-left:auto;padding:7px 14px;border:1.5px solid #e2e8f0;background:#fff;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">Aktualisieren</button>
+      </div>
+      <div style="padding:16px 20px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:13px;color:#475569;line-height:1.6">
+        Hier sehen Sie verdächtige Ereignisse. Bei ernsten Vorfällen bekommen Sie zusätzlich eine
+        <strong>E-Mail-Warnung</strong> (höchstens eine pro Vorfallart alle 30 Minuten).
+      </div>
+      <div id="seclog-box" style="padding:20px">Lade …</div>
+    </div>
+  </section>
+
+  <section id="a-licenses" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Lizenz erstellen</span></div>
+      <div style="padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:end">
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">E-Mail des Nutzers</label><input type="email" id="lic-email" placeholder="partner@firma.de" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Name des Nutzers</label><input type="text" id="lic-name" placeholder="Max Mustermann" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Plan-Name</label><input type="text" id="lic-plan-name" value="Partner-Lizenz" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Anzahl Belege</label><input type="number" id="lic-receipts" value="500" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Laufzeit</label>
+          <select id="lic-duration" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none" onchange="document.getElementById('custom-months-wrap').style.display=this.value==='custom'?'block':'none';document.getElementById('custom-days-wrap').style.display=this.value==='custom_days'?'block':'none'">
+            <option value="monthly">1 Monat</option>
+            <option value="2months">2 Monate</option>
+            <option value="3months">3 Monate</option>
+            <option value="yearly">1 Jahr</option>
+            <option value="unlimited">Unbegrenzt</option>
+            <option value="custom">Eigene Monate</option>
+            <option value="custom_days">Eigene Tage</option>
+          </select>
+        </div>
+        <div id="custom-months-wrap" style="display:none"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Anzahl Monate</label><input type="number" id="lic-custom-months" value="6" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div id="custom-days-wrap" style="display:none"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">Anzahl Tage</label><input type="number" id="lic-custom-days" value="14" min="1" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+        <div style="grid-column:1/-1">
+          <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:8px">Enthaltene Bereiche</label>
+          <div style="display:flex;gap:22px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer"><input type="checkbox" id="lic-f-belege" checked style="width:16px;height:16px;cursor:pointer"> Belege scannen</label>
+            <label style="display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer"><input type="checkbox" id="lic-f-rechnungen" checked style="width:16px;height:16px;cursor:pointer"> Rechnungen &amp; Kunden</label>
+            <label style="display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer"><input type="checkbox" id="lic-f-finanzen" checked style="width:16px;height:16px;cursor:pointer"> Finanzen</label>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-end"><button class="btn-primary" onclick="createLicense()">Lizenz erstellen</button></div>
+      </div>
+      <div id="license-result" style="padding:0 20px 16px;display:none">
+        <div style="background:#efecfd;border-radius:10px;padding:16px;font-size:14px">
+          <strong>Lizenz &amp; Konto erstellt!</strong>
+          <p style="margin:8px 0;color:#475569;font-size:13px">Der Nutzer meldet sich mit seiner <b>E-Mail</b> und diesem Code als <b>Passwort</b> an. Nach dem ersten Login wird er aufgefordert, ein eigenes Passwort zu setzen.</p>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+            <code id="license-code" style="background:#fff;padding:6px 14px;border-radius:6px;font-size:16px;font-weight:700;color:#4934d4;letter-spacing:1px"></code>
+            <button onclick="navigator.clipboard.writeText(document.getElementById('license-code').textContent).then(function(){uiAlert('Kopiert!');})" style="padding:6px 14px;background:#4934d4;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600">Kopieren</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Aktive Lizenzen</span></div>
+      <table>
+        <thead><tr><th>Code</th><th>E-Mail</th><th>Plan</th><th>Belege</th><th>Läuft ab</th><th>Status</th><th>Aktion</th></tr></thead>
+        <tbody id="licenses-tbody"><tr><td colspan="7" class="empty-state">Noch keine Lizenzen.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ── Support-Tickets ── -->
+  <section id="a-support"{% if not is_support_only %} style="display:none"{% endif %}>
+    <div class="admin-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px">
+        <div>
+          <p style="font-size:13px;color:#64748b;margin:0">Support-Anfragen der Kunden. Nehmen Sie ein Ticket an, um es zu bearbeiten und zu beantworten.</p>
+        </div>
+        <div style="display:flex;gap:8px" id="ticket-filters">
+          <button class="tkt-filter active" data-f="alle" onclick="filterTickets('alle',this)">Alle</button>
+          <button class="tkt-filter" data-f="offen" onclick="filterTickets('offen',this)">Offen</button>
+          <button class="tkt-filter" data-f="bearbeitung" onclick="filterTickets('bearbeitung',this)">In Bearbeitung</button>
+          <button class="tkt-filter" data-f="erledigt" onclick="filterTickets('erledigt',this)">Erledigt</button>
+        </div>
+      </div>
+      <div id="ticket-list" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+<!-- Schnell-Mail an Nutzer -->
+<div class="modal-overlay" id="modal-mail"><div class="modal" style="max-width:500px">
+  <h3>E-Mail an Nutzer</h3>
+  <p id="mail-to" style="font-size:13px;color:#94a3b8;margin:4px 0 14px"></p>
+  <input type="hidden" id="mail-email">
+  <input id="mail-subject" placeholder="Betreff" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;margin-bottom:10px">
+  <textarea id="mail-message" rows="6" placeholder="Ihre Nachricht…" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;resize:vertical"></textarea>
+  <p style="font-size:12px;color:#94a3b8;margin:8px 0 0">Die Nachricht wird im RECEIPTscann-Design an den Nutzer gesendet.</p>
+  <div class="modal-btns" style="margin-top:16px">
+    <button class="btn-sm" onclick="document.getElementById('modal-mail').classList.remove('open')">Abbrechen</button>
+    <button class="btn-primary" id="mail-send" onclick="sendMailToUser()">Senden</button>
+  </div>
+</div></div>
+
+<!-- Mitarbeiter eines Kunden verwalten (Admin/Support) -->
+<div class="modal-overlay" id="modal-teammanage"><div class="modal" style="max-width:560px">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+    <div>
+      <h3 style="margin:0">Mitarbeiter verwalten</h3>
+      <p id="tm-boss" style="font-size:13px;color:#94a3b8;margin:4px 0 0"></p>
+    </div>
+    <span id="tm-count" style="font-size:12px;color:#64748b;font-weight:600;white-space:nowrap"></span>
+  </div>
+
+  <div style="background:#eef0fb;border-radius:9px;padding:11px 14px;margin:14px 0;font-size:12.5px;color:#4a4570">
+    Als Admin können Sie hier jederzeit Mitarbeiter hinzufügen oder entfernen – auch vor Ablauf der 1-Monats-Frist, die für Kunden gilt.
+  </div>
+
+  <div id="tm-list" style="margin-bottom:14px"></div>
+
+  <div style="border-top:1px solid #eee;padding-top:14px">
+    <p style="font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px">Mitarbeiter hinzufügen</p>
+    <input type="hidden" id="tm-boss-email">
+    <input id="tm-new-name" placeholder="Name" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;margin-bottom:8px">
+    <input id="tm-new-email" type="email" placeholder="E-Mail des Mitarbeiters" style="width:100%;padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;margin-bottom:8px">
+    <div id="tm-add-status" style="font-size:12.5px;margin-bottom:8px;display:none"></div>
+    <button class="btn-primary" id="tm-add-btn" onclick="tmAddEmployee()">Hinzufügen</button>
+  </div>
+
+  <div class="modal-btns" style="margin-top:16px">
+    <button class="btn-sm" onclick="document.getElementById('modal-teammanage').classList.remove('open')">Schließen</button>
+  </div>
+</div></div>
+
+</main>
+
+<!-- Ticket-Detail-Fenster -->
+<div class="modal-overlay" id="modal-ticket"><div class="modal" style="max-width:560px">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+    <div>
+      <h3 id="tk-subject" style="margin:0">Ticket</h3>
+      <p id="tk-meta" style="font-size:12.5px;color:#94a3b8;margin:4px 0 0"></p>
+    </div>
+    <span id="tk-status" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap"></span>
+  </div>
+
+  <div style="margin:16px 0">
+    <p style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Nachricht des Kunden</p>
+    <div id="tk-message" style="background:#f7f8fa;border-radius:9px;padding:14px 16px;font-size:14px;color:#374151;line-height:1.6;white-space:pre-wrap"></div>
+  </div>
+
+  <div id="tk-reply-box" style="margin:16px 0;display:none">
+    <p style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px">Antwort an den Kunden</p>
+    <div id="tk-reply-shown" style="background:#f3f1fd;border:1px solid #e0daf9;border-radius:9px;padding:14px 16px;font-size:14px;color:#2f2a4a;line-height:1.6;white-space:pre-wrap;display:none"></div>
+    <textarea id="tk-reply" rows="5" placeholder="Ihre Antwort…" style="width:100%;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:14px;font-family:inherit;resize:vertical"></textarea>
+    <p style="font-size:12px;color:#94a3b8;margin:6px 0 0">Die Antwort wird als E-Mail an den Kunden gesendet. Das Ticket gilt danach als erledigt.</p>
+  </div>
+
+  <div class="modal-btns" style="margin-top:18px;flex-wrap:wrap">
+    <button class="btn-sm" onclick="document.getElementById('modal-ticket').classList.remove('open')">Schließen</button>
+    <button class="btn-sm" id="tk-btn-release" style="display:none" onclick="ticketRelease()">Freigeben</button>
+    <button class="btn-primary" id="tk-btn-assign" style="display:none" onclick="ticketAssign()">Ticket annehmen</button>
+    <button class="btn-primary" id="tk-btn-reply" style="display:none" onclick="ticketReply()">Antwort senden</button>
+  </div>
+</div></div>
+
+<!-- EDIT CONTACT MODAL -->
+<div class="modal-overlay" id="modal-edit-contact">
+  <div class="modal">
+    <h3>Kontakt bearbeiten</h3>
+    <div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px">E-Mail</label><input type="email" id="ec-email" style="width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px">Handynummer</label><input type="tel" id="ec-phone" placeholder="+49 151 ..." style="width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none"></div>
+    <div id="ec-error" style="background:rgba(239,68,68,.1);color:#ef4444;font-size:13px;padding:10px 14px;border-radius:8px;margin-bottom:12px;display:none"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn-sm" onclick="document.getElementById('modal-edit-contact').classList.remove('open')">Abbrechen</button>
+      <button class="btn-primary" onclick="saveContact()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-user-all">
+  <div class="modal" style="max-width:720px;max-height:85vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+      <h3 id="ua-title">Nutzer-Details</h3>
+      <button class="btn-sm" onclick="document.getElementById('modal-user-all').classList.remove('open')" style="font-size:12px">Schließen</button>
+    </div>
+    <p style="font-size:13px;color:#64748b;margin-bottom:16px" id="ua-sub"></p>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+      <div class="stat-card" style="padding:12px 14px"><div class="stat-label">Ausgaben (Belege)</div><div class="stat-val" style="font-size:18px" id="ua-expenses">0 €</div></div>
+      <div class="stat-card" style="padding:12px 14px"><div class="stat-label">Einnahmen (bezahlt)</div><div class="stat-val" style="font-size:18px" id="ua-income">0 €</div></div>
+      <div class="stat-card" style="padding:12px 14px"><div class="stat-label">Belege / Rechnungen</div><div class="stat-val" style="font-size:18px" id="ua-counts">0 / 0</div></div>
+    </div>
+
+    <!-- Abo-Übersicht: Beginn, Ende, wie oft, wie lange -->
+    <div id="ua-abo-box" style="background:linear-gradient(135deg,#f3f1fd,#eae6fc);border:1px solid #ddd6f7;border-radius:12px;padding:16px 18px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-weight:800;font-size:15px;color:#2d1f96;display:flex;align-items:center;gap:8px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4934d4" style="width:17px;height:17px;stroke-width:2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Abo
+        </div>
+        <span id="ua-abo-status" style="font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;font-size:13px">
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Art</span><strong id="ua-abo-art" style="color:#14161d">—</strong></div>
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Kunde seit</span><strong id="ua-abo-seit" style="color:#14161d">—</strong></div>
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Abo-Beginn</span><strong id="ua-abo-beginn" style="color:#14161d">—</strong></div>
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Ende / Verlängerung</span><strong id="ua-abo-ende" style="color:#14161d">—</strong></div>
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Zahlungen bisher</span><strong id="ua-abo-anzahl" style="color:#14161d">—</strong></div>
+        <div><span style="color:#7c74a8;font-size:11px;display:block;margin-bottom:2px">Letzte Zahlung</span><strong id="ua-abo-letzte" style="color:#14161d">—</strong></div>
+      </div>
+    </div>
+
+    <div style="background:#fdf2f2;border:1px solid #f5d5d5;border-radius:10px;padding:16px;margin-bottom:16px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#c0392b" style="width:16px;height:16px;stroke-width:2"><path d="M12 2L4 6v5c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V6l-8-4z"/></svg>
+        Sicherheit
+      </div>
+      <p style="font-size:11.5px;color:#94564e;margin:0 0 12px">Nur zur Missbrauchs- und Betrugsabwehr. Diese Daten unterliegen dem Datenschutz – bitte vertraulich behandeln.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+        <div><span style="color:#94564e;font-size:11px;display:block">Letzte IP-Adresse</span><strong id="ua-ip" style="font-family:monospace">—</strong></div>
+        <div><span style="color:#94564e;font-size:11px;display:block">Ungefährer Standort</span><strong id="ua-geo">—</strong></div>
+        <div><span style="color:#94564e;font-size:11px;display:block">Letzter Login</span><strong id="ua-lastlogin">—</strong></div>
+        <div><span style="color:#94564e;font-size:11px;display:block">IP-Sperre</span><strong id="ua-ipban">—</strong></div>
+      </div>
+    </div>
+
+    <div style="background:#f7f8fa;border-radius:10px;padding:16px;margin-bottom:16px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px">Abo ändern</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Plan</label>
+          <select id="ua-plan" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+            <option value="starter">Starter</option><option value="pro">Pro</option><option value="business">Business</option></select></div>
+        <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Abrechnung</label>
+          <select id="ua-billing" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px">
+            <option value="monthly">Monatlich</option><option value="yearly">Jährlich</option></select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">
+        <div><label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px">Beleg-Limit (individuell)</label>
+          <input id="ua-limit" type="number" style="width:100%;padding:9px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px"></div>
+        <button class="btn-primary" onclick="saveSubscription()" style="height:38px">Abo speichern</button>
+      </div>
+      <div id="ua-sub-msg" style="font-size:12px;color:#10b981;margin-top:8px;display:none">Gespeichert!</div>
+    </div>
+
+    <div style="background:#f7f8fa;border-radius:10px;padding:16px;margin-bottom:16px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px">Funktionen freischalten</div>
+      <p style="font-size:12px;color:#64748b;margin-bottom:12px">Bereiche, die dieser Nutzer sehen und benutzen darf.</p>
+      <div id="ua-features" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="ua-feat-msg" style="font-size:12px;color:#10b981;margin-top:10px;display:none">Gespeichert!</div>
+    </div>
+
+    <div style="font-weight:700;font-size:14px;margin-bottom:8px">Letzte Belege</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+      <thead><tr><th style="text-align:left;padding:8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Händler</th><th style="text-align:left;padding:8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Datum</th><th style="text-align:right;padding:8px;color:#94a3b8;font-size:11px;text-transform:uppercase">Betrag</th></tr></thead>
+      <tbody id="ua-receipts"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── Superadmin: alles über einen Nutzer ansehen ──────────────
+var uaEmail = null;
+function _aboDatum(iso){
+  if(!iso) return '—';
+  var s = String(iso).slice(0,10).split('-');
+  return s.length===3 ? s[2]+'.'+s[1]+'.'+s[0] : iso.slice(0,10);
+}
+function fuelleAbo(a, aktiv){
+  var st = document.getElementById('ua-abo-status');
+  if(a.zahlungsproblem){
+    st.textContent='Zahlungsproblem'; st.style.background='#fef3c7'; st.style.color='#b45309';
+  } else if(aktiv){
+    st.textContent='Aktiv'; st.style.background='#d1fae5'; st.style.color='#065f46';
+  } else if(a.gekuendigt_am){
+    st.textContent='Gekündigt'; st.style.background='#fee2e2'; st.style.color='#991b1b';
+  } else {
+    st.textContent='Kein aktives Abo'; st.style.background='#e2e8f0'; st.style.color='#475569';
+  }
+  document.getElementById('ua-abo-art').textContent    = a.art || '—';
+  document.getElementById('ua-abo-seit').textContent   = a.kunde_seit_label || '—';
+  document.getElementById('ua-abo-beginn').textContent = _aboDatum(a.beginn);
+  var ende = document.getElementById('ua-abo-ende');
+  if(a.ende){
+    ende.textContent = _aboDatum(a.ende) + (a.ende_label ? ' ('+a.ende_label+')' : '');
+  } else {
+    ende.textContent = a.ende_label || '—';
+  }
+  document.getElementById('ua-abo-anzahl').textContent = (a.anzahl_zahlungen||0) + '×';
+  document.getElementById('ua-abo-letzte').textContent = a.letzte_zahlung ? _aboDatum(a.letzte_zahlung) : '—';
+}
+async function viewUserAll(email) {
+  uaEmail = email;
+  var r = await fetch('/api/admin/user/' + encodeURIComponent(email));
+  if (!r.ok) { uiAlert('Kein Zugriff oder Nutzer nicht gefunden.'); return; }
+  var d = await r.json();
+  document.getElementById('ua-title').textContent = d.name || email;
+  document.getElementById('ua-sub').textContent = email + ' · Rolle: ' + d.role + ' · seit ' + (d.created||'').slice(0,10);
+  document.getElementById('ua-expenses').textContent = d.stats.total_expenses.toFixed(2).replace('.',',') + ' €';
+  document.getElementById('ua-income').textContent   = d.stats.total_income.toFixed(2).replace('.',',') + ' €';
+  document.getElementById('ua-counts').textContent   = d.stats.receipts_count + ' / ' + d.stats.invoices_count;
+  // Sicherheitsdaten
+  var sec = d.security || {};
+  document.getElementById('ua-ip').textContent = sec.last_ip || '— (noch kein Login)';
+  var geo = [sec.last_city, sec.last_country].filter(Boolean).join(', ');
+  document.getElementById('ua-geo').textContent = geo || (sec.last_ip ? 'Standortdienst nicht verfügbar' : '— unbekannt');
+  document.getElementById('ua-lastlogin').textContent = sec.last_login ? sec.last_login.slice(0,16).replace('T',' ') : '—';
+  var ipban = document.getElementById('ua-ipban');
+  ipban.textContent = sec.ip_banned ? 'aktiv (gesperrt)' : 'nicht gesperrt';
+  ipban.style.color = sec.ip_banned ? '#c0392b' : '#5a6478';
+  document.getElementById('ua-plan').value    = d.plan || 'starter';
+  document.getElementById('ua-billing').value = d.billing || 'monthly';
+  document.getElementById('ua-limit').value   = d.receipts_limit || 0;
+  document.getElementById('ua-sub-msg').style.display = 'none';
+  // Abo-Übersicht füllen
+  fuelleAbo(d.abo || {}, d.subscription_active);
+  var tb = document.getElementById('ua-receipts');
+  if (!d.receipts.length) { tb.innerHTML = '<tr><td colspan="3" style="padding:12px;color:#94a3b8;text-align:center">Keine Belege</td></tr>'; }
+  else { tb.innerHTML = d.receipts.slice().reverse().slice(0,15).map(function(x){
+    return '<tr><td style="padding:8px;border-top:1px solid #f1f5f9"><strong>'+(x.vendor||'—')+'</strong></td><td style="padding:8px;border-top:1px solid #f1f5f9;color:#64748b">'+(x.date||'—')+'</td><td style="padding:8px;border-top:1px solid #f1f5f9;text-align:right">'+((parseFloat(x.total)||0).toFixed(2).replace('.',','))+' €</td></tr>';
+  }).join(''); }
+  document.getElementById('modal-user-all').classList.add('open');
+  loadUserFeatures(email);
+}
+
+var FEATURE_LABELS = {belege:'Belege scannen', rechnungen:'Rechnungen & Kunden', finanzen:'Finanzen'};
+async function loadUserFeatures(email){
+  var r = await fetch('/api/admin/user/'+encodeURIComponent(email)+'/features');
+  if(!r.ok) return;
+  var f = await r.json();
+  var box = document.getElementById('ua-features');
+  box.innerHTML = Object.keys(FEATURE_LABELS).map(function(k){
+    var on = f[k] !== false;
+    return '<label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">'
+      + '<span style="font-size:13.5px;font-weight:500">'+FEATURE_LABELS[k]+'</span>'
+      + '<input type="checkbox" class="ua-feat" data-key="'+k+'" '+(on?'checked':'')+' onchange="saveUserFeatures()" style="width:18px;height:18px;accent-color:#4934d4;cursor:pointer">'
+      + '</label>';
+  }).join('');
+}
+async function saveUserFeatures(){
+  if(!uaEmail) return;
+  var body={};
+  document.querySelectorAll('#ua-features .ua-feat').forEach(function(cb){ body[cb.getAttribute('data-key')]=cb.checked; });
+  var r=await fetch('/api/admin/user/'+encodeURIComponent(uaEmail)+'/features',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var d=await r.json();
+  if(d.success){ var m=document.getElementById('ua-feat-msg'); m.style.display='block'; setTimeout(function(){m.style.display='none';},2000); }
+  else { uiAlert(d.error||'Fehler'); }
+}
+async function saveSubscription() {
+  if (!uaEmail) return;
+  var body = {
+    plan: document.getElementById('ua-plan').value,
+    billing: document.getElementById('ua-billing').value,
+    receipts_limit: document.getElementById('ua-limit').value
+  };
+  var r = await fetch('/api/admin/user/' + encodeURIComponent(uaEmail) + '/subscription', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    var m = document.getElementById('ua-sub-msg'); m.style.display='block';
+    setTimeout(function(){ m.style.display='none'; }, 2500);
+  } else { uiAlert(d.error || 'Fehler'); }
+}
+</script>
+
+<script>
+// ── Navigation ────────────────────────────────────────────────
+function showAdmin(name, btn) {
+  // Hide all sections
+  document.querySelectorAll('main > section').forEach(function(s) {
+    s.style.display = 'none';
+  });
+  // Show target section
+  var sec = document.getElementById('a-' + name);
+  if (sec) sec.style.display = 'block';
+  // Update active button
+  document.querySelectorAll('.nav-btn').forEach(function(b) {
+    b.classList.remove('active');
+  });
+  if (btn) btn.classList.add('active');
+  // Update title
+  var titles = {
+    overview:      'Admin-Übersicht',
+    users:         'Benutzer verwalten',
+    subscriptions: 'Abonnements',
+    messages:      'Nachrichten',
+    roles:         'Rollen',
+    income:        'Einnahmen',
+    pricing:       'Preise',
+    licenses:      'Lizenzen',
+    security:      'Sicherheit',
+    support:       'Support-Tickets'
+  };
+  var el = document.getElementById('admin-title');
+  if (el) el.textContent = titles[name] || name;
+  if (name === 'licenses') loadLicenses();
+  if (name === 'pricing') { loadPricing(); loadDiscount(); loadPlanTexts(); loadExtraLimits(); loadImageCleanup(); }
+  if (name === 'support') loadTickets();
+  if (name === 'security') loadSecurityLog();
+}
+
+// ── Sicherheits-Protokoll ──
+async function loadSecurityLog() {
+  var box = document.getElementById('seclog-box');
+  if (!box) return;
+  box.textContent = 'Lade …';
+  try {
+    var r = await fetch('/api/admin/security-log');
+    var d = await r.json();
+    var liste = d.eintraege || [];
+    if (!liste.length) {
+      box.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b">'
+        + '<div style="font-size:15px;font-weight:600;color:#16a34a;margin-bottom:6px">Keine Vorfälle</div>'
+        + 'Es wurden bisher keine verdächtigen Ereignisse festgestellt.</div>';
+      return;
+    }
+    var farben = {
+      login_fehler:'#dc2626', code_fehler:'#dc2626', ip_gesperrt:'#ea580c',
+      neues_land:'#ca8a04', rolle_geaendert:'#4934d4', nutzer_gesperrt:'#ea580c'
+    };
+    var html = '<table class="tbl" style="width:100%"><thead><tr>'
+      + '<th>Zeit</th><th>Ereignis</th><th>Betroffen</th><th>IP</th><th>Details</th>'
+      + '</tr></thead><tbody>';
+    liste.forEach(function(e) {
+      var t = e.zeit ? new Date(e.zeit).toLocaleString('de-DE') : '—';
+      var f = farben[e.art] || '#475569';
+      html += '<tr>'
+        + '<td style="white-space:nowrap;font-size:12.5px;color:#64748b">' + t + '</td>'
+        + '<td><span style="color:' + f + ';font-weight:700;font-size:13px">' + (e.titel||e.art||'—') + '</span></td>'
+        + '<td style="font-size:13px">' + (e.email||'—') + '</td>'
+        + '<td style="font-size:12.5px;font-family:monospace;color:#64748b">' + (e.ip||'—') + '</td>'
+        + '<td style="font-size:12.5px;color:#475569">' + (e.details||'—') + '</td>'
+        + '</tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+  } catch (err) {
+    box.innerHTML = '<div style="color:#dc2626">Protokoll konnte nicht geladen werden.</div>';
+  }
+}
+
+// ── Mitarbeiter eines Kunden verwalten (Admin/Support) ──
+var TM_BOSS = '';
+async function openTeamManage(bossEmail, bossName) {
+  TM_BOSS = bossEmail;
+  document.getElementById('tm-boss-email').value = bossEmail;
+  document.getElementById('tm-boss').textContent = 'Kunde: ' + (bossName || bossEmail);
+  document.getElementById('tm-new-name').value = '';
+  document.getElementById('tm-new-email').value = '';
+  document.getElementById('tm-add-status').style.display = 'none';
+  document.getElementById('modal-teammanage').classList.add('open');
+  tmLoad();
+}
+async function tmLoad() {
+  var box = document.getElementById('tm-list');
+  box.innerHTML = '<p style="color:#94a3b8;font-size:13px">Wird geladen…</p>';
+  try {
+    var r = await fetch('/api/admin/team/' + encodeURIComponent(TM_BOSS));
+    var d = await r.json();
+    if (!r.ok) { box.innerHTML = '<p style="color:#ef4444;font-size:13px">' + (d.error||'Fehler') + '</p>'; return; }
+    document.getElementById('tm-count').textContent = d.used + ' / ' + d.limit + ' Mitarbeitern';
+    var addBtn = document.getElementById('tm-add-btn');
+    addBtn.disabled = !d.can_add;
+    addBtn.style.opacity = d.can_add ? '1' : '.5';
+    if (!d.employees.length) {
+      box.innerHTML = '<p style="color:#94a3b8;font-size:13px;padding:8px 0">Dieser Kunde hat noch keine Mitarbeiter.</p>';
+      return;
+    }
+    box.innerHTML = d.employees.map(function(e){
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#f7f8fa;border-radius:8px;margin-bottom:7px">'
+        + '<div style="min-width:0"><strong style="font-size:13.5px">'+esc(e.name)+'</strong><br><span style="font-size:12px;color:#64748b">'+esc(e.email)+' · '+e.receipts+' Belege</span></div>'
+        + '<button class="btn-sm" style="font-size:11px;color:#ef4444;border-color:#ef4444;white-space:nowrap" onclick="tmRemove(\''+e.email+'\',\''+esc(e.name)+'\')">Entfernen</button>'
+        + '</div>';
+    }).join('');
+  } catch(err) { box.innerHTML = '<p style="color:#ef4444;font-size:13px">Fehler beim Laden.</p>'; }
+}
+async function tmAddEmployee() {
+  var name = document.getElementById('tm-new-name').value.trim();
+  var email = document.getElementById('tm-new-email').value.trim().toLowerCase();
+  var status = document.getElementById('tm-add-status');
+  if (!email || email.indexOf('@') < 0) {
+    status.style.display='block'; status.style.color='#ef4444';
+    status.textContent='Bitte eine gültige E-Mail eingeben.'; return;
+  }
+  var btn = document.getElementById('tm-add-btn');
+  btn.disabled = true; btn.textContent = 'Wird hinzugefügt…';
+  var r = await fetch('/api/team', {method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:email, name:name, for_boss:TM_BOSS})});
+  var d = await r.json();
+  btn.disabled = false; btn.textContent = 'Hinzufügen';
+  if (d.success) {
+    document.getElementById('tm-new-name').value='';
+    document.getElementById('tm-new-email').value='';
+    status.style.display='block'; status.style.color='#10b981';
+    status.textContent='Mitarbeiter hinzugefügt.';
+    tmLoad();
+  } else {
+    status.style.display='block'; status.style.color='#ef4444';
+    status.textContent = d.error || 'Fehler.';
+  }
+}
+async function tmRemove(email, name) {
+  var ok = await uiConfirm('Mitarbeiter "' + name + '" entfernen? Die Belege bleiben beim Kunden erhalten.', {danger:true, confirmText:'Entfernen'});
+  if (!ok) return;
+  var r = await fetch('/api/team/' + encodeURIComponent(email), {method:'DELETE'});
+  var d = await r.json();
+  if (d.success) tmLoad();
+  else uiAlert(d.error || 'Fehler beim Entfernen.');
+}
+
+// ── Schnell-Mail an Nutzer ──
+function openMailUser(email, name) {
+  document.getElementById('mail-email').value = email;
+  document.getElementById('mail-to').textContent = 'An: ' + (name ? name + ' (' + email + ')' : email);
+  document.getElementById('mail-subject').value = '';
+  document.getElementById('mail-message').value = '';
+  document.getElementById('modal-mail').classList.add('open');
+}
+async function sendMailToUser() {
+  var email = document.getElementById('mail-email').value;
+  var subject = document.getElementById('mail-subject').value.trim();
+  var message = document.getElementById('mail-message').value.trim();
+  if (message.length < 2) { uiAlert('Bitte einen Text eingeben.'); return; }
+  var btn = document.getElementById('mail-send');
+  btn.disabled = true; btn.textContent = 'Wird gesendet…';
+  var r = await fetch('/api/admin/send-mail', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:email, subject:subject, message:message})});
+  var d = await r.json();
+  btn.disabled = false; btn.textContent = 'Senden';
+  if (d.success) {
+    document.getElementById('modal-mail').classList.remove('open');
+    uiAlert(d.sent ? 'E-Mail wurde gesendet.' : 'Gespeichert, aber E-Mail-Versand ist nicht konfiguriert (SMTP fehlt).');
+  } else {
+    uiAlert(d.error || 'Fehler beim Senden.');
+  }
+}
+
+// ── Support-Tickets ──
+var ALL_TICKETS = [];
+var TICKET_ROLE = '';
+var TICKET_ME = '';
+var TICKET_FILTER = 'alle';
+var CURRENT_TICKET = null;
+
+function esc(t){ var d=document.createElement('div'); d.textContent=t==null?'':String(t); return d.innerHTML; }
+
+var TK_STATUS = {
+  offen:       {label:'Offen',          bg:'#fef3c7', fg:'#b45309'},
+  bearbeitung: {label:'In Bearbeitung', bg:'#dbeafe', fg:'#1d4ed8'},
+  erledigt:    {label:'Erledigt',       bg:'#dcfce7', fg:'#15803d'}
+};
+
+async function loadTickets() {
+  var box = document.getElementById('ticket-list');
+  box.innerHTML = '<p style="color:#94a3b8;font-size:13px">Wird geladen…</p>';
+  try {
+    var r = await fetch('/api/admin/tickets');
+    if (!r.ok) { box.innerHTML = '<p style="color:#ef4444">Kein Zugriff.</p>'; return; }
+    var d = await r.json();
+    ALL_TICKETS = d.tickets; TICKET_ROLE = d.role; TICKET_ME = d.me;
+    updateTicketBadge(d.offen);
+    renderTickets();
+  } catch(e) { box.innerHTML = '<p style="color:#ef4444">Fehler beim Laden.</p>'; }
+}
+
+function updateTicketBadge(n) {
+  var b = document.getElementById('ticket-badge');
+  if (!b) return;
+  if (n > 0) { b.textContent = n; b.style.display = 'inline-block'; }
+  else b.style.display = 'none';
+}
+
+function filterTickets(f, btn) {
+  TICKET_FILTER = f;
+  document.querySelectorAll('.tkt-filter').forEach(function(b){ b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  renderTickets();
+}
+
+function renderTickets() {
+  var box = document.getElementById('ticket-list');
+  var list = ALL_TICKETS.filter(function(t){
+    return TICKET_FILTER === 'alle' || t.status === TICKET_FILTER;
+  });
+  if (!list.length) {
+    box.innerHTML = '<div style="text-align:center;padding:36px 10px;color:#94a3b8"><p style="font-weight:600;margin:0 0 3px">Keine Tickets</p><p style="font-size:13px;margin:0">Hier erscheinen Support-Anfragen der Kunden.</p></div>';
+    return;
+  }
+  box.innerHTML = list.map(function(t){
+    var st = TK_STATUS[t.status] || TK_STATUS.offen;
+    var who = t.assigned_to ? ('<span style="font-size:11.5px;color:#64748b">· übernommen von <strong>'+esc(t.assigned_to)+'</strong></span>') : '';
+    return '<div onclick="openTicket('+t.id+')" style="background:#fff;border:1px solid #e5e7eb;border-radius:11px;padding:14px 16px;margin-bottom:9px;cursor:pointer;transition:border-color .12s" onmouseover="this.style.borderColor=\'#c7bef5\'" onmouseout="this.style.borderColor=\'#e5e7eb\'">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">'
+      + '<div style="min-width:0"><strong style="font-size:14.5px">'+esc(t.subject)+'</strong> '
+      + '<span style="font-size:12px;color:#94a3b8">#'+t.id+'</span><br>'
+      + '<span style="font-size:12.5px;color:#64748b">'+esc(t.user_name)+' ('+esc(t.user_email)+') · '+esc(t.user_plan)+'</span> '+who+'</div>'
+      + '<span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;white-space:nowrap;background:'+st.bg+';color:'+st.fg+'">'+st.label+'</span>'
+      + '</div>'
+      + '<p style="margin:8px 0 0;font-size:13px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.message)+'</p>'
+      + '<p style="margin:6px 0 0;font-size:11.5px;color:#b0b7c3">'+esc(t.created_at)+'</p>'
+      + '</div>';
+  }).join('');
+}
+
+function openTicket(id) {
+  var t = ALL_TICKETS.find(function(x){ return x.id === id; });
+  if (!t) return;
+  CURRENT_TICKET = t;
+  var st = TK_STATUS[t.status] || TK_STATUS.offen;
+  document.getElementById('tk-subject').textContent = t.subject + '  #' + t.id;
+  var meta = t.user_name + ' (' + t.user_email + ') · ' + t.user_plan + ' · ' + t.created_at;
+  if (t.assigned_to) meta += '  ·  übernommen von ' + t.assigned_to;
+  document.getElementById('tk-meta').textContent = meta;
+  var stEl = document.getElementById('tk-status');
+  stEl.textContent = st.label; stEl.style.background = st.bg; stEl.style.color = st.fg;
+  document.getElementById('tk-message').textContent = t.message;
+
+  var replyBox = document.getElementById('tk-reply-box');
+  var replyShown = document.getElementById('tk-reply-shown');
+  var replyInput = document.getElementById('tk-reply');
+  var bAssign = document.getElementById('tk-btn-assign');
+  var bReply  = document.getElementById('tk-btn-reply');
+  var bRelease= document.getElementById('tk-btn-release');
+  bAssign.style.display = bReply.style.display = bRelease.style.display = 'none';
+
+  if (t.status === 'erledigt') {
+    // Voller Verlauf: Antwort anzeigen, keine Knöpfe
+    replyBox.style.display = 'block';
+    replyShown.style.display = 'block'; replyShown.textContent = t.reply || '';
+    replyInput.style.display = 'none';
+    replyBox.querySelector('p:last-child').style.display = 'none';
+  } else if (t.status === 'offen') {
+    // Annehmen möglich (Antworten geht auch direkt)
+    replyBox.style.display = 'none';
+    bAssign.style.display = 'inline-flex';
+  } else if (t.status === 'bearbeitung') {
+    // Von mir übernommen? Dann antworten + freigeben. Sonst (Admin/andere) nur ansehen.
+    var meins = (t.assigned_to || '').toLowerCase() === TICKET_ME.toLowerCase();
+    if (meins || TICKET_ROLE === 'admin' || TICKET_ROLE === 'superadmin') {
+      replyBox.style.display = 'block';
+      replyShown.style.display = 'none';
+      replyInput.style.display = 'block'; replyInput.value = '';
+      replyBox.querySelector('p:last-child').style.display = 'block';
+      bReply.style.display = 'inline-flex';
+      if (meins) bRelease.style.display = 'inline-flex';
+    } else {
+      replyBox.style.display = 'none';
+    }
+  }
+  document.getElementById('modal-ticket').classList.add('open');
+}
+
+async function ticketAssign() {
+  if (!CURRENT_TICKET) return;
+  var r = await fetch('/api/admin/tickets/'+CURRENT_TICKET.id+'/assign', {method:'POST'});
+  var d = await r.json();
+  if (!d.success) { uiAlert(d.error||'Fehler'); return; }
+  document.getElementById('modal-ticket').classList.remove('open');
+  loadTickets();
+}
+
+async function ticketRelease() {
+  if (!CURRENT_TICKET) return;
+  var r = await fetch('/api/admin/tickets/'+CURRENT_TICKET.id+'/release', {method:'POST'});
+  var d = await r.json();
+  if (!d.success) { uiAlert(d.error||'Fehler'); return; }
+  document.getElementById('modal-ticket').classList.remove('open');
+  loadTickets();
+}
+
+async function ticketReply() {
+  if (!CURRENT_TICKET) return;
+  var reply = document.getElementById('tk-reply').value.trim();
+  if (reply.length < 2) { uiAlert('Bitte eine Antwort eingeben.'); return; }
+  var btn = document.getElementById('tk-btn-reply');
+  btn.disabled = true; btn.textContent = 'Wird gesendet…';
+  var r = await fetch('/api/admin/tickets/'+CURRENT_TICKET.id+'/reply', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reply:reply})});
+  var d = await r.json();
+  btn.disabled = false; btn.textContent = 'Antwort senden';
+  if (!d.success) { uiAlert(d.error||'Fehler'); return; }
+  document.getElementById('modal-ticket').classList.remove('open');
+  loadTickets();
+}
+
+// Beim Laden der Seite: Badge einmal aktualisieren
+(function(){ if (document.getElementById('nav-support')) { fetch('/api/admin/tickets').then(function(r){return r.ok?r.json():null;}).then(function(d){ if(d) updateTicketBadge(d.offen); }).catch(function(){}); } })();
+
+// ── Merkmale je Plan ──
+var PT_PLANS = ['starter','pro','business'];
+async function loadPlanTexts() {
+  var r = await fetch('/api/admin/plan-texts');
+  if (!r.ok) return;
+  var d = await r.json();
+  PT_PLANS.forEach(function(p){
+    var el = document.getElementById('pt-' + p);
+    if (el) el.value = (d[p] || []).join('\n');
+  });
+}
+async function savePlanTexts() {
+  var body = {};
+  PT_PLANS.forEach(function(p){ body[p] = document.getElementById('pt-' + p).value; });
+  var r = await fetch('/api/admin/plan-texts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    var m = document.getElementById('pt-msg'); m.style.display = 'inline';
+    setTimeout(function(){ m.style.display = 'none'; }, 2500);
+  } else {
+    uiAlert(d.error || 'Fehler beim Speichern');
+  }
+}
+
+// ── Zusätzliche Limits (Tag / Mitarbeiter / Team) ──
+var EXTRA_PLANS = [['starter','Starter'],['pro','Pro'],['business','Business']];
+async function loadExtraLimits() {
+  var r = await fetch('/api/admin/extra-limits');
+  if (!r.ok) return;
+  var d = await r.json();
+  var inp = function(kind, plan, val){
+    return '<input type="number" min="0" data-kind="'+kind+'" data-plan="'+plan+'" value="'+(val||0)+'" style="width:90px;padding:7px 9px;border:1.5px solid #e2e8f0;border-radius:7px">';
+  };
+  document.getElementById('extra-body').innerHTML = EXTRA_PLANS.map(function(p){
+    var k=p[0];
+    return '<tr>'
+      + '<td style="padding:9px 8px;font-weight:600">'+p[1]+'</td>'
+      + '<td style="padding:9px 8px">'+inp('daily',k,(d.daily||{})[k])+'</td>'
+      + '<td style="padding:9px 8px">'+inp('employee_daily',k,(d.employee_daily||{})[k])+'</td>'
+      + '<td style="padding:9px 8px">'+inp('team_daily',k,(d.team_daily||{})[k])+'</td>'
+      + '</tr>';
+  }).join('');
+}
+async function saveExtraLimits() {
+  var body = {daily:{}, employee_daily:{}, team_daily:{}};
+  document.querySelectorAll('#extra-body input').forEach(function(i){
+    body[i.dataset.kind][i.dataset.plan] = parseInt(i.value)||0;
+  });
+  var r = await fetch('/api/admin/extra-limits', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    var m=document.getElementById('extra-msg'); m.style.display='inline';
+    setTimeout(function(){ m.style.display='none'; }, 2500);
+  } else { uiAlert(d.error||'Fehler'); }
+}
+
+// ── Rabatt-Aktion ──
+async function loadDiscount() {
+  var r = await fetch('/api/admin/discount');
+  if (!r.ok) return;
+  var d = await r.json();
+  document.getElementById('dc-active').checked  = !!d.active;
+  document.getElementById('dc-percent').value   = d.percent || 0;
+  document.getElementById('dc-until').value     = d.until || '';
+  document.getElementById('dc-label').value     = d.label || '';
+  document.getElementById('dc-newonly').checked = !!d.new_users_only;
+  document.getElementById('dc-scope').value = d.billing_scope || 'both';
+  var st = document.getElementById('dc-status');
+  if (d.running_now) { st.textContent = 'läuft gerade'; st.style.background = '#e5f6ef'; st.style.color = '#0ea36b'; }
+  else if (d.active) { st.textContent = 'an, aber gilt nicht (abgelaufen oder 0 %)'; st.style.background = '#fdf0e6'; st.style.color = '#c77800'; }
+  else { st.textContent = 'aus'; st.style.background = '#f1f2f5'; st.style.color = '#8891a3'; }
+  updateDiscountPreview();
+}
+
+function updateDiscountPreview() {
+  var pct = parseFloat(document.getElementById('dc-percent').value) || 0;
+  var box = document.getElementById('dc-preview');
+  if (!pct) { box.textContent = 'Kein Rabatt eingestellt.'; return; }
+  // Beispiel mit dem Pro-Preis aus der Preistabelle
+  var row = document.querySelector('#pricing-body tr[data-plan="pro"]');
+  var base = row ? (parseFloat(row.querySelector('.pr-pm').value) || 0) : 12.99;
+  var neu = base * (100 - pct) / 100;
+  box.innerHTML = 'Beispiel Pro-Plan: <s style="color:#9aa3b2">' + base.toFixed(2).replace('.', ',')
+    + ' €</s> <strong style="color:#0f1729">' + neu.toFixed(2).replace('.', ',') + ' €</strong>';
+}
+
+async function saveDiscount() {
+  var body = {
+    active:         document.getElementById('dc-active').checked,
+    percent:        document.getElementById('dc-percent').value,
+    until:          document.getElementById('dc-until').value,
+    label:          document.getElementById('dc-label').value,
+    new_users_only: document.getElementById('dc-newonly').checked,
+    billing_scope:  document.getElementById('dc-scope').value
+  };
+  var r = await fetch('/api/admin/discount', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    var m = document.getElementById('dc-msg'); m.style.display = 'inline';
+    setTimeout(function(){ m.style.display = 'none'; }, 2500);
+    loadDiscount();
+  } else {
+    uiAlert(d.error || 'Fehler beim Speichern');
+  }
+}
+
+async function loadImageCleanup() {
+  var r = await fetch('/api/admin/image-cleanup');
+  if (!r.ok) return;
+  var d = await r.json();
+  document.getElementById('bc-active').checked = !!d.active;
+  document.getElementById('bc-tage').value = d.tage != null ? d.tage : 30;
+  document.getElementById('bc-warn').value = d.warnung_tage != null ? d.warnung_tage : 5;
+  var s = document.getElementById('bc-status');
+  if (s) {
+    s.textContent = d.active ? 'AN' : 'AUS';
+    s.style.background = d.active ? '#dcfce7' : '#f1f5f9';
+    s.style.color = d.active ? '#166534' : '#64748b';
+  }
+}
+async function saveImageCleanup() {
+  var body = {
+    active: document.getElementById('bc-active').checked,
+    tage:   document.getElementById('bc-tage').value,
+    warnung_tage: document.getElementById('bc-warn').value
+  };
+  var r = await fetch('/api/admin/image-cleanup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) {
+    var m = document.getElementById('bc-msg'); m.style.display = 'inline';
+    setTimeout(function(){ m.style.display = 'none'; }, 2500);
+    loadImageCleanup();
+  } else {
+    uiAlert(d.error || 'Fehler beim Speichern');
+  }
+}
+
+var PLANS_ORDER = ['starter','pro','business'];
+async function loadPricing() {
+  var r = await fetch('/api/admin/pricing');
+  if (!r.ok) { uiAlert('Kein Zugriff.'); return; }
+  var d = await r.json();
+  document.getElementById('pricing-body').innerHTML = PLANS_ORDER.map(function(k){
+    var p = d[k];
+    var unbegrenzt = (p.limit_monthly >= 999999);
+    var st = 'width:100px;padding:7px 9px;border:1.5px solid #e2e8f0;border-radius:7px';
+    return '<tr data-plan="'+k+'">'
+      + '<td style="padding:10px 8px;font-weight:600">'+p.name+'</td>'
+      + '<td style="padding:10px 8px"><input type="number" step="0.01" class="pr-pm" value="'+p.price_monthly.toFixed(2)+'" style="'+st+'"></td>'
+      + '<td style="padding:10px 8px"><input type="number" class="pr-lm" value="'+p.limit_monthly+'" style="'+st+'"'+(unbegrenzt?' disabled':'')+'></td>'
+      + '<td style="padding:10px 8px"><input type="number" step="0.01" class="pr-py" value="'+p.price_yearly.toFixed(2)+'" style="'+st+'"></td>'
+      + '<td style="padding:10px 8px"><input type="number" class="pr-ly" value="'+p.limit_yearly+'" style="'+st+'"'+(unbegrenzt?' disabled':'')+'></td>'
+      + '<td style="padding:10px 8px"><input type="number" min="0" class="pr-team" value="'+(p.team_limit||0)+'" style="width:80px;padding:7px 9px;border:1.5px solid #e2e8f0;border-radius:7px"></td>'
+      + '<td style="padding:10px 8px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap">'
+      + '<input type="checkbox" class="pr-unl" '+(unbegrenzt?'checked':'')+' onchange="toggleUnlimited(this)" style="width:16px;height:16px;accent-color:#4934d4;cursor:pointer">'
+      + '<span style="font-size:12.5px">Unbegrenzt</span></label></td>'
+      + '</tr>';
+  }).join('');
+}
+
+/* Haken "Unbegrenzt": Limit-Felder sperren und auf 999999 setzen */
+function toggleUnlimited(cb) {
+  var tr = cb.closest('tr');
+  var lm = tr.querySelector('.pr-lm'), ly = tr.querySelector('.pr-ly');
+  if (cb.checked) {
+    lm.dataset.alt = lm.value; ly.dataset.alt = ly.value;
+    lm.value = 999999; ly.value = 999999;
+    lm.disabled = true;  ly.disabled = true;
+  } else {
+    lm.disabled = false; ly.disabled = false;
+    if (lm.value >= 999999) lm.value = lm.dataset.alt && lm.dataset.alt < 999999 ? lm.dataset.alt : 500;
+    if (ly.value >= 999999) ly.value = ly.dataset.alt && ly.dataset.alt < 999999 ? ly.dataset.alt : 6000;
+  }
+}
+async function savePricing() {
+  var body = {};
+  document.querySelectorAll('#pricing-body tr').forEach(function(tr){
+    var plan = tr.getAttribute('data-plan');
+    body[plan] = {
+      price_monthly: parseFloat(tr.querySelector('.pr-pm').value)||0,
+      limit_monthly: parseInt(tr.querySelector('.pr-lm').value)||0,
+      price_yearly:  parseFloat(tr.querySelector('.pr-py').value)||0,
+      limit_yearly:  parseInt(tr.querySelector('.pr-ly').value)||0,
+      team_limit:    parseInt(tr.querySelector('.pr-team').value)||0
+    };
+  });
+  var r = await fetch('/api/admin/pricing', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  var d = await r.json();
+  if (d.success) { var m=document.getElementById('pricing-msg'); m.style.display='inline'; setTimeout(function(){m.style.display='none';},2500); }
+  else { uiAlert(d.error||'Fehler'); }
+}
+
+// ── Users ─────────────────────────────────────────────────────
+var aktiverUserFilter = 'alle';
+
+function setUserFilter(btn) {
+  aktiverUserFilter = btn.dataset.f;
+  document.querySelectorAll('.ufilter').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  filterUsers();
+}
+
+function filterUsers() {
+  var q = document.getElementById('user-search').value.toLowerCase();
+  var sichtbar = 0, gesamt = 0;
+  document.querySelectorAll('#users-table tbody tr').forEach(function(tr) {
+    gesamt++;
+    var email = (tr.dataset.email || '').toLowerCase();
+    var name  = (tr.dataset.name  || '').toLowerCase();
+    var passtSuche = email.includes(q) || name.includes(q);
+
+    var f = aktiverUserFilter, passtFilter = true;
+    if (f === 'aktiv')            passtFilter = tr.dataset.status === 'aktiv' && !tr.dataset.employee;
+    else if (f === 'gesperrt')    passtFilter = tr.dataset.status === 'gesperrt';
+    else if (f === 'lizenz')      passtFilter = tr.dataset.billing === 'license';
+    else if (f === 'mitarbeiter') passtFilter = tr.dataset.employee === '1';
+    else if (f === 'fast_voll')   passtFilter = tr.dataset.voll === '1';
+
+    var zeigen = passtSuche && passtFilter;
+    tr.style.display = zeigen ? '' : 'none';
+    if (zeigen) sichtbar++;
+  });
+  var zaehler = document.getElementById('user-count');
+  if (zaehler) zaehler.textContent = (sichtbar === gesamt)
+    ? gesamt + ' Kunden'
+    : sichtbar + ' von ' + gesamt + ' Kunden';
+}
+
+// Zähler beim Laden setzen
+document.addEventListener('DOMContentLoaded', function(){ try { filterUsers(); } catch(e){} });
+
+async function banUser(email) {
+  if (!await uiConfirm('Benutzer "' + email + '" sperren?')) return;
+  await fetch('/api/admin/ban/' + email, { method: 'POST' });
+  location.reload();
+}
+
+async function unbanUser(email) {
+  if (!await uiConfirm('Sperre für "' + email + '" aufheben?')) return;
+  await fetch('/api/admin/unban/' + email, { method: 'POST' });
+  location.reload();
+}
+
+async function cancelSub(email) {
+  if (!await uiConfirm('Abo für "' + email + '" stoppen?')) return;
+  await fetch('/api/admin/cancel-subscription/' + email, { method: 'POST' });
+  location.reload();
+}
+
+async function assignRole() {
+  var email = document.getElementById('role-email').value.trim();
+  var role  = document.getElementById('role-select').value;
+  if (!email) { uiAlert('Bitte E-Mail eingeben.'); return; }
+  var res  = await fetch('/api/admin/set-role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, role: role }) });
+  var data = await res.json();
+  if (data.success) { uiAlert('Rolle vergeben!'); location.reload(); }
+  else uiAlert('Fehler: ' + (data.error || 'Unbekannt'));
+}
+
+// ── Licenses ──────────────────────────────────────────────────
+async function createLicense() {
+  var email    = document.getElementById('lic-email').value.trim();
+  var name     = document.getElementById('lic-name').value.trim();
+  var plan     = document.getElementById('lic-plan-name').value.trim() || 'Partner-Lizenz';
+  var receipts = parseInt(document.getElementById('lic-receipts').value) || 500;
+  var dur      = document.getElementById('lic-duration').value;
+  var cmonths  = parseInt(document.getElementById('lic-custom-months').value) || 6;
+  var cdays    = parseInt(document.getElementById('lic-custom-days').value) || 14;
+  var features = {
+    belege:     document.getElementById('lic-f-belege').checked,
+    rechnungen: document.getElementById('lic-f-rechnungen').checked,
+    finanzen:   document.getElementById('lic-f-finanzen').checked
+  };
+  if (!email) { uiAlert('Bitte E-Mail eingeben.'); return; }
+  var res  = await fetch('/api/admin/licenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, name: name, plan_name: plan, receipts_limit: receipts, duration: dur, custom_months: cmonths, custom_days: cdays, features: features }) });
+  var data = await res.json();
+  if (data.success) {
+    document.getElementById('license-code').textContent = data.code;
+    document.getElementById('license-result').style.display = 'block';
+    loadLicenses();
+  } else uiAlert('Fehler: ' + (data.error || 'Unbekannt'));
+}
+
+async function loadLicenses() {
+  try {
+    var res    = await fetch('/api/admin/licenses');
+    var data   = await res.json();
+    var tbody  = document.getElementById('licenses-tbody');
+    var entries = Object.entries(data);
+    if (!entries.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Noch keine Lizenzen.</td></tr>'; return; }
+    tbody.innerHTML = entries.map(function(e) {
+      var code = e[0], l = e[1];
+      var exp  = l.expires === 'unlimited' ? 'Unbegrenzt' : (l.expires ? l.expires.slice(0, 10) : '—');
+      // Restlaufzeit gut sichtbar anzeigen
+      var restText = '', badge = '', badgeText = '';
+      if (l.status === 'unbegrenzt') {
+        restText = '<span style="color:#64748b;font-size:12px">ohne Ablauf</span>';
+        badge = 'badge-success'; badgeText = 'Unbegrenzt';
+      } else if (l.status === 'abgelaufen') {
+        restText = '<span style="color:#dc2626;font-weight:700;font-size:12px">seit ' + Math.abs(l.resttage) + ' Tagen abgelaufen</span>';
+        badge = 'badge-danger'; badgeText = 'Abgelaufen';
+      } else if (l.status === 'laeuft_bald') {
+        restText = '<span style="color:#ea580c;font-weight:700;font-size:12px">noch ' + l.resttage + ' Tage</span>';
+        badge = 'badge-warning'; badgeText = 'Läuft bald ab';
+      } else {
+        restText = '<span style="color:#16a34a;font-weight:600;font-size:12px">noch ' + l.resttage + ' Tage</span>';
+        badge = 'badge-success'; badgeText = 'Aktiv';
+      }
+      var verbraucht = (l.verbraucht || 0).toLocaleString();
+      return '<tr><td><code style="font-size:12px;font-weight:700;color:#4934d4">' + code + '</code></td>'
+        + '<td>' + l.email + '</td><td>' + l.plan_name + '</td>'
+        + '<td>' + verbraucht + ' / ' + l.receipts_limit.toLocaleString() + '</td>'
+        + '<td>' + exp + '<br>' + restText + '</td>'
+        + '<td><span class="badge ' + badge + '">' + badgeText + '</span></td>'
+        + '<td style="white-space:nowrap">'
+        + '<button class="btn-sm" style="font-size:11px;margin-right:5px" onclick="extendLicense(\'' + code + '\')">Verlängern</button>'
+        + '<button class="btn-sm" style="font-size:11px;color:#ef4444;border-color:#ef4444" onclick="deleteLicense(\'' + code + '\')">Löschen</button>'
+        + '</td></tr>';
+    }).join('');
+  } catch(e) {}
+}
+
+async function extendLicense(code) {
+  var tage = prompt('Um wie viele Tage verlängern?', '30');
+  if (tage === null) return;
+  tage = parseInt(tage);
+  if (!tage || tage < 1) { uiAlert('Bitte eine gültige Tageszahl eingeben.'); return; }
+  var r = await fetch('/api/admin/licenses/' + code + '/verlaengern', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tage: tage })
+  });
+  var d = await r.json();
+  if (d.success) { uiAlert('Lizenz um ' + tage + ' Tage verlängert.'); loadLicenses(); }
+  else uiAlert('Fehler: ' + (d.error || 'Unbekannt'));
+}
+
+async function deleteLicense(code) {
+  if (!await uiConfirm('Lizenz "' + code + '" löschen? Der Nutzer verliert sofort den Zugang.')) return;
+  await fetch('/api/admin/licenses/' + code, { method: 'DELETE' });
+  loadLicenses();
+}
+
+// ── Edit Contact ──────────────────────────────────────────────
+var editContactOrigEmail = '';
+function openEditContact(email, phone) {
+  editContactOrigEmail = email;
+  document.getElementById('ec-email').value = email;
+  document.getElementById('ec-phone').value = phone || '';
+  document.getElementById('ec-error').style.display = 'none';
+  document.getElementById('modal-edit-contact').classList.add('open');
+}
+
+async function saveContact() {
+  var newEmail = document.getElementById('ec-email').value.trim();
+  var phone    = document.getElementById('ec-phone').value.trim();
+  var err      = document.getElementById('ec-error');
+  err.style.display = 'none';
+  if (!newEmail) { err.textContent = 'Bitte E-Mail eingeben.'; err.style.display = 'block'; return; }
+  var res  = await fetch('/api/admin/update-user', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: editContactOrigEmail, new_email: newEmail, phone: phone }) });
+  var data = await res.json();
+  if (data.success) { document.getElementById('modal-edit-contact').classList.remove('open'); location.reload(); }
+  else { err.textContent = data.error || 'Fehler'; err.style.display = 'block'; }
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+async function countTotalReceipts() {
+  try {
+    var res  = await fetch('/api/admin/users');
+    var data = await res.json();
+    var total = Object.values(data).reduce(function(s, u) { return s + (u.receipts_used || 0); }, 0);
+    var el = document.getElementById('total-receipts');
+    if (el) el.textContent = total.toLocaleString('de-DE');
+  } catch(e) {}
+}
+countTotalReceipts();
+
+{% if is_support_only %}
+// Support-Mitarbeiter: direkt die Tickets laden und Titel setzen
+document.getElementById('admin-title').textContent = 'Support-Tickets';
+loadTickets();
+{% endif %}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(function(m) {
+  m.addEventListener('click', function(e) { if (e.target === m) m.classList.remove('open'); });
+});
+</script>
+<script>
+/* App-Installation auf dem Handy ermöglichen (Android/Samsung) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.log('Service Worker konnte nicht geladen werden:', e);
+    });
+  });
+}
+</script>
+</body>
+</html>
